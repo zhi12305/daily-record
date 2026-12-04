@@ -4,6 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAF8F5">
+<script>
+/* v25.4：先把 data-mode 定下来再渲染，深色下不会先白闪一下 */
+(function () {
+  var m = "auto";
+  try {
+    var raw = localStorage.getItem("daily-workbench-v1");
+    if (raw) { var st = JSON.parse(raw); if (st && st.ui && st.ui.theme) m = st.ui.theme; }
+  } catch (e) {}
+  var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+  var dark = m === "dark" || (m !== "light" && mq && mq.matches);
+  document.documentElement.setAttribute("data-mode", dark ? "dark" : "light");
+  var mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute("content", dark ? "#14130F" : "#FAF8F5");
+})();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="记录台">
@@ -53,6 +68,20 @@
   --accent-soft: rgba(169, 188, 166, .16);
   --danger:      #C49494;
   --danger-deep: #B07878;
+  --danger-soft: rgba(196, 148, 148, .12);
+
+  /* v25.4：深色模式要用的语义色 —— 以前这些值散落在各处写死 */
+  --surface-hi:   #FFFFFF;   /* 抬升表面：聚焦输入框、选中的胶囊 */
+  --mix-base:     #FFFFFF;   /* color-mix 的底色（浅色主题混白，深色混暗面） */
+  --on-accent:    #FFFFFF;   /* 主色按钮上的字 */
+  --toast-bg:     #3D3A36;
+  --toast-fg:     #F6F3EE;
+  --scrim:        rgba(61, 58, 54, .22);   /* 弹层遮罩 */
+  --scroll-thumb: rgba(0, 0, 0, .10);
+  --mark-bg:      #F0E4CE;   /* 搜索命中高亮 */
+  --sent-warn:    #B4544E;
+  --sent-good:    #4E7F57;
+  --sent-amber:   #9A7434;
 
   /* 圆角（参考 dashy --curve-factor 分级） */
   --radius-card: 16px;
@@ -75,6 +104,55 @@
 
   --font: -apple-system, BlinkMacSystemFont, "HarmonyOS Sans SC", "PingFang SC",
           "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+}
+
+/* ============================================================
+   v25.4 深色模式
+   —— 只覆盖变量，不动结构。html[data-mode] 由 JS 按
+      「跟随系统 / 浅色 / 深色」实时写上去。
+   色阶：暖黑（棕调偏暗），不是纯中性灰，跟浅色主题的奶油白是一套。
+   ============================================================ */
+[data-mode="dark"] {
+  color-scheme: dark;          /* 原生日期/时间选择器、滚动条跟着变暗 */
+
+  --bg:            #14130F;
+  --surface:       #1D1B17;
+  --surface-soft:  #262420;
+  --surface-softer:#221F1B;
+  --surface-hi:    #2C2924;
+  --mix-base:      #2C2924;
+
+  --text:    #E9E4DA;
+  --text-2:  #A49D92;
+  --text-3:  #787066;
+
+  --line:      #322E28;
+  --line-soft: #272420;
+
+  --accent:      #9FB699;
+  --accent-deep: #B7CCB0;
+  --accent-soft: rgba(159, 182, 153, .15);
+  --danger:      #C08A8A;
+  --danger-deep: #E0A9A9;
+  --danger-soft: rgba(196, 148, 148, .16);
+
+  --on-accent:    #191813;
+  --toast-bg:     #E9E4DA;
+  --toast-fg:     #1D1B17;
+  --scrim:        rgba(0, 0, 0, .58);
+  --scroll-thumb: rgba(255, 255, 255, .14);
+  --mark-bg:      #4A3D26;
+  --sent-warn:    #E79A93;
+  --sent-good:    #96C99E;
+  --sent-amber:   #DFB56E;
+
+  --fab-bg:     rgba(44, 41, 36, .82);
+  --fab-line:   rgba(255, 255, 255, .10);
+  --fab-shadow: rgba(0, 0, 0, .45);
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .45), 0 10px 28px -14px rgba(0, 0, 0, .75);
+  --shadow-btn:  0 1px 2px rgba(0, 0, 0, .45);
+  --shadow-pop:  0 2px 6px rgba(0, 0, 0, .5), 0 16px 40px -12px rgba(0, 0, 0, .85);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -198,6 +276,26 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* 收缩态：只留图标 */
+/* v25.4：外观三态开关（自动 / 浅色 / 深色） */
+.side-theme {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 6px 10px;
+  color: var(--text-3);
+}
+.side-theme .st-ico { width: 15px; height: 15px; flex: none; }
+.st-opts {
+  display: flex; gap: 2px; margin-left: auto;
+  background: var(--surface-soft); border-radius: var(--radius-pill); padding: 2px;
+}
+.st-opt {
+  font-size: 11.5px; line-height: 1.2; color: var(--text-2);
+  padding: 4px 9px; border-radius: var(--radius-pill);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.st-opt:hover { color: var(--text); }
+.st-opt.on { background: var(--surface-hi); color: var(--text); font-weight: 600; box-shadow: var(--shadow-btn); }
+.sidebar.collapsed .side-theme { display: none; }
+
 .sidebar.collapsed .brand-name,
 .sidebar.collapsed .nav-item .label,
 .sidebar.collapsed .foot-note { display: none; }
@@ -266,7 +364,7 @@ a { color: inherit; text-decoration: none; }
   transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
 .ghost-btn:hover { color: var(--text); background: var(--surface-soft); }
-.ghost-btn.danger:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.ghost-btn.danger:hover { color: var(--danger-deep); background: var(--danger-soft); }
 
 .count {
   font-size: 12.5px;
@@ -303,7 +401,7 @@ a { color: inherit; text-decoration: none; }
 /* 没超出（没得滑）就不加渐隐 */
 .word-row.no-fade { mask-image: none; -webkit-mask-image: none; }
 .word-row::-webkit-scrollbar { width: 6px; }
-.word-row::-webkit-scrollbar-thumb { background: rgba(0,0,0,.10); border-radius: 3px; }
+.word-row::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
 .word-row::-webkit-scrollbar-track { background: transparent; }
 
 .word-btn {
@@ -317,15 +415,15 @@ a { color: inherit; text-decoration: none; }
   border-radius: var(--radius-pill);
   font-size: 13.5px;
   letter-spacing: .02em;
-  color: #4A4742;
+  color: var(--text);
   background: var(--surface-soft);
   box-shadow: var(--shadow-btn);
   transition: transform 120ms var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
 @supports (color: color-mix(in srgb, red 10%, blue)) {
-  .word-btn { background: color-mix(in srgb, var(--wc) 13%, #FFFFFF); }
-  .word-btn:hover { background: color-mix(in srgb, var(--wc) 22%, #FFFFFF); box-shadow: 0 2px 6px rgba(61,58,54,.08); }
+  .word-btn { background: color-mix(in srgb, var(--wc) 13%, var(--mix-base)); }
+  .word-btn:hover { background: color-mix(in srgb, var(--wc) 22%, var(--mix-base)); box-shadow: 0 2px 6px rgba(61,58,54,.08); }
 }
 .word-btn:hover { transform: translateY(-1.5px); }
 .word-btn:active { transform: scale(.94); }
@@ -371,7 +469,7 @@ a { color: inherit; text-decoration: none; }
 .pill-input::placeholder { color: var(--text-3); }
 .pill-input:focus {
   outline: none;
-  background: #FFFFFF;
+  background: var(--surface-hi);
   box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-btn);
 }
 
@@ -403,7 +501,7 @@ textarea.ta-auto {
   flex: none;
   border-radius: 50%;
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   font-size: 22px;
   line-height: 1;
   display: grid; place-items: center;
@@ -459,7 +557,7 @@ textarea.ta-auto {
   transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .memo-input::placeholder { color: var(--text-3); }
-.memo-input:focus { outline: none; background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-btn); }
+.memo-input:focus { outline: none; background: var(--surface-hi); box-shadow: 0 0 0 1.5px var(--accent), var(--shadow-btn); }
 .memo-add .add-btn { margin-bottom: 3px; }
 
 .memo-groups { display: flex; flex-direction: column; gap: 18px; }
@@ -505,14 +603,14 @@ textarea.ta-auto {
 .memo-edit svg { width: 13px; height: 13px; }
 .memo-del svg { width: 12px; height: 12px; }
 .memo-edit:hover { color: var(--text); background: var(--surface-soft); }
-.memo-del:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.memo-del:hover { color: var(--danger-deep); background: var(--danger-soft); }
 .memo-edit-area {
   flex: 1; min-width: 0;
   font-family: inherit;
   font-size: 14.5px;
   line-height: 1.7;
   color: var(--text);
-  background: #FFFFFF;
+  background: var(--surface-hi);
   border: 1px solid var(--accent);
   border-radius: 10px;
   padding: 7px 10px;
@@ -535,7 +633,7 @@ textarea.ta-auto {
 /* ---------- V3.0 组合模式 ---------- */
 .word-btn.sel {
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   box-shadow: 0 0 0 2px rgba(143, 165, 136, .32);
 }
 .word-btn.sel:hover { background: var(--accent-deep); transform: none; }
@@ -557,7 +655,7 @@ textarea.ta-auto {
   gap: 6px;
   padding: 5px 8px 5px 12px;
   border-radius: var(--radius-pill);
-  background: #FFFFFF;
+  background: var(--surface-hi);
   box-shadow: var(--shadow-btn);
   font-size: 13px;
 }
@@ -585,7 +683,7 @@ textarea.ta-auto {
   padding: 8px 18px;
   border-radius: var(--radius-pill);
   background: var(--accent);
-  color: #FFFFFF;
+  color: var(--on-accent);
   font-size: 13.5px;
   box-shadow: var(--shadow-btn);
   transition: background var(--dur) var(--ease), transform 120ms var(--ease);
@@ -606,7 +704,7 @@ textarea.ta-auto {
   width: 100%;
   font-family: inherit;
 }
-.edit-field input:focus { outline: none; background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--accent); }
+.edit-field input:focus { outline: none; background: var(--surface-hi); box-shadow: 0 0 0 1.5px var(--accent); }
 .edit-field textarea {
   border: none;
   background: var(--surface-soft);
@@ -619,7 +717,7 @@ textarea.ta-auto {
   resize: vertical;
   line-height: 1.6;
 }
-.edit-field textarea:focus { outline: none; background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--accent); }
+.edit-field textarea:focus { outline: none; background: var(--surface-hi); box-shadow: 0 0 0 1.5px var(--accent); }
 .edit-time { display: flex; gap: 12px; }
 .edit-time[hidden] { display: none; }
 .edit-time .edit-field { flex: 1; min-width: 0; }
@@ -642,7 +740,7 @@ textarea.ta-auto {
   font-variant-numeric: tabular-nums;
 }
 .tp-trigger:focus-visible { outline: none; box-shadow: 0 0 0 1.5px var(--accent); }
-.tp-trigger:active { background: #FFFFFF; }
+.tp-trigger:active { background: var(--surface-hi); }
 
 .tp-panel {
   position: fixed; inset: 0; z-index: 90;
@@ -818,11 +916,32 @@ textarea.ta-auto {
   background: var(--accent-soft);
   border-radius: 10px; padding: 6px 10px; margin: 6px 0;
 }
-/* v24.3：标题不许被压成竖排（"上/课"两行）；时间可收缩，按钮组整组贴行尾 */
-.span-head .t { font-weight: 620; color: var(--text-1); flex: none; white-space: nowrap; }
-.span-head .st { flex: 1 1 auto; min-width: 0; }
+/* v25.4：头部改两行栅格 —— 标题一行、起止时间一行，三个按钮靠右跨两行。
+   原来 flex 挤成一排时按钮会被顶到第二行，中间空出一大块，像坏了。 */
+.span-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "t    ops"
+    "meta ops";
+  align-items: center;
+  gap: 2px 8px;
+  padding: 5px 8px 5px 10px;
+}
+.span-head .t {
+  grid-area: t;
+  font-weight: 620; color: var(--text-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.span-head .sh-meta {
+  grid-area: meta;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  min-width: 0;
+  font-size: 11.5px; color: var(--text-3);
+}
+.span-head .st { flex: 0 1 auto; min-width: 0; font-variant-numeric: tabular-nums; }
 .span-head .place-tag { flex: none; }
-.span-head .span-ops { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.span-head .span-ops { grid-area: ops; align-self: center; margin-left: auto; display: flex; gap: 4px; flex: none; }
 .span-head .tl-edit, .span-head .tl-del { width: 24px; height: 24px; }
 .span-tail .d { font-weight: 620; color: var(--text-1); }
 .span-tail .cnt { color: var(--text-3); font-size: 11.5px; }
@@ -930,7 +1049,7 @@ textarea.ta-auto {
   padding: 7px 0;
 }
 .mv-axis .n { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.mv-axis .n.from { background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--m-blue); }
+.mv-axis .n.from { background: var(--surface-hi); box-shadow: 0 0 0 1.5px var(--m-blue); }
 .mv-axis .n.to   { background: var(--accent); }
 .mv-axis .bar {
   width: 1.5px;
@@ -1181,7 +1300,7 @@ textarea.ta-auto {
 .his-search-clear:hover { background: var(--surface-softer); color: var(--text); }
 /* 命中高亮：莫兰迪米黄，不用刺眼的黄 */
 .his-row mark, .his-hit mark {
-  background: #F0E4CE;
+  background: var(--mark-bg);
   color: inherit;
   border-radius: 3px;
   padding: 0 1px;
@@ -1257,6 +1376,30 @@ textarea.ta-auto {
   letter-spacing: .02em;
 }
 .his-row .his-diff + .place-tag { margin-left: 0; }
+
+/* v25.4：历史记录里的期间行 + 期间内记录的竖线标记 */
+.his-span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 8px 0 4px;
+  padding: 7px 10px 7px 9px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border-left: 3px solid var(--accent);
+  font-size: 13px;
+}
+.his-span .ic { color: var(--accent-deep); font-size: 10px; line-height: 1; }
+.his-span .t {
+  font-weight: 620; color: var(--text);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.his-span .tm { font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.his-span .d { margin-left: auto; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.his-span .cnt { font-size: 11.5px; color: var(--text-3); }
+.his-span.live { box-shadow: inset 0 0 0 1px rgba(143, 165, 136, .45); }
+.his-row.in-span { margin-left: 8px; border-left: 2px solid var(--accent-soft); padding-left: 10px; }
 /* ============================================================
    触控友好：手机上所有图标按钮统一放大到 ≥40px，
    手指按得准（之前 20–26px，删记录时经常点错）
@@ -1444,7 +1587,7 @@ textarea.ta-auto {
 }
 .tl-del svg { width: 12px; height: 12px; }
 .tl-item:hover .tl-del { opacity: 1; }
-.tl-del:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.tl-del:hover { color: var(--danger-deep); background: var(--danger-soft); }
 @media (hover: none) { .tl-del { opacity: .55; } }
 
 /* v24.2：行尾操作按钮组 —— 整体靠右、整组一起换行，绝不拆散 */
@@ -1565,11 +1708,11 @@ textarea.ta-auto {
   position: absolute; inset: 0;
   border-radius: 6.5px;
   border: 1.5px solid var(--line);
-  background: #FFFFFF;
+  background: var(--surface-hi);
   display: grid; place-items: center;
   transition: background 160ms var(--ease), border-color 160ms var(--ease), transform 120ms var(--ease);
 }
-.todo-check .box svg { width: 11px; height: 11px; color: #FFFFFF; opacity: 0; transform: scale(.5); transition: opacity 140ms var(--ease), transform 160ms var(--ease); }
+.todo-check .box svg { width: 11px; height: 11px; color: var(--on-accent); opacity: 0; transform: scale(.5); transition: opacity 140ms var(--ease), transform 160ms var(--ease); }
 .todo-check input:checked + .box { background: var(--accent); border-color: var(--accent); }
 .todo-check input:checked + .box svg { opacity: 1; transform: scale(1); }
 .todo-check:active .box { transform: scale(.88); }
@@ -1598,7 +1741,7 @@ textarea.ta-auto {
 }
 .todo-del svg { width: 12px; height: 12px; }
 .todo-item:hover .todo-del { opacity: 1; }
-.todo-del:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.todo-del:hover { color: var(--danger-deep); background: var(--danger-soft); }
 @media (hover: none) { .todo-del { opacity: .55; } }
 
 /* 待办清单页的编辑按钮（与删除同款，改为强调色） */
@@ -1677,7 +1820,7 @@ textarea.ta-auto {
   color: var(--text-2);
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.seg-btn.active { background: #FFFFFF; color: var(--text); box-shadow: var(--shadow-btn); font-weight: 550; }
+.seg-btn.active { background: var(--surface-hi); color: var(--text); box-shadow: var(--shadow-btn); font-weight: 550; }
 .seg-btn.active[data-type="income"] { color: var(--accent-deep); }
 
 .cat-row {
@@ -1696,16 +1839,16 @@ textarea.ta-auto {
   padding: 6px 12px;
   border-radius: var(--radius-pill);
   font-size: 13px;
-  color: #4A4742;
+  color: var(--text);
   background: var(--surface-soft);
   transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .cat-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cc); flex: none; }
 @supports (color: color-mix(in srgb, red 10%, blue)) {
-  .cat-chip:hover { background: color-mix(in srgb, var(--cc) 18%, #FFFFFF); }
+  .cat-chip:hover { background: color-mix(in srgb, var(--cc) 18%, var(--mix-base)); }
   .cat-chip.sel {
-    background: color-mix(in srgb, var(--cc) 22%, #FFFFFF);
-    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cc) 50%, #FFFFFF);
+    background: color-mix(in srgb, var(--cc) 22%, var(--mix-base));
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--cc) 50%, var(--mix-base));
     font-weight: 550;
   }
 }
@@ -1798,7 +1941,7 @@ textarea.ta-auto {
 }
 .lg-del svg { width: 12px; height: 12px; }
 .lg-item:hover .lg-del { opacity: 1; }
-.lg-del:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.lg-del:hover { color: var(--danger-deep); background: var(--danger-soft); }
 @media (hover: none) { .lg-del { opacity: .55; } }
 
 /* 记账：编辑按钮（同删除款，强调色；保证 hover 一起出现） */
@@ -1856,7 +1999,7 @@ textarea.ta-auto {
   transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .cat-name:hover { background: var(--surface-softer); }
-.cat-name:focus { outline: none; background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--accent); }
+.cat-name:focus { outline: none; background: var(--surface-hi); box-shadow: 0 0 0 1.5px var(--accent); }
 .cat-cnt { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; flex: none; }
 
 .lg-item.enter { animation: tl-in 320ms var(--ease); }
@@ -1865,7 +2008,7 @@ textarea.ta-auto {
 /* ---------- 管理弹层 ---------- */
 .modal-mask {
   position: fixed; inset: 0;
-  background: rgba(61, 58, 54, .22);
+  background: var(--scrim);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   display: grid;
@@ -2000,7 +2143,7 @@ textarea.ta-auto {
 }
 .rc-chip .dot { width: 6px; height: 6px; border-radius: 50%; flex: none; opacity: .5; }
 .rc-chip .u { font-size: 11px; opacity: .6; }
-.rc-chip.sel { color: var(--text); background: #FFFFFF; box-shadow: 0 0 0 1.5px var(--accent); }
+.rc-chip.sel { color: var(--text); background: var(--surface-hi); box-shadow: 0 0 0 1.5px var(--accent); }
 .rc-chip.sel .dot { opacity: 1; }
 /* 未勾选：划掉 + 变淡，一眼看出「这个不找回」 */
 .rc-chip:not(.sel) { opacity: .5; text-decoration: line-through; text-decoration-color: var(--line); }
@@ -2019,7 +2162,7 @@ textarea.ta-auto {
   flex: none;
   font-size: 12.5px; color: var(--accent-deep); font-weight: 620;
   padding: 4px 12px; border-radius: var(--radius-pill);
-  background: #FFFFFF; box-shadow: 0 0 0 1px var(--line);
+  background: var(--surface-hi); box-shadow: 0 0 0 1px var(--line);
 }
 .undo-bar button:hover { box-shadow: 0 0 0 1.5px var(--accent); }
 
@@ -2043,7 +2186,7 @@ textarea.ta-auto {
   transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
 .mg-del svg { width: 12px; height: 12px; }
-.mg-del:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.mg-del:hover { color: var(--danger-deep); background: var(--danger-soft); }
 
 .mg-add {
   display: flex;
@@ -2101,8 +2244,8 @@ textarea.ta-auto {
   left: 50%;
   bottom: 34px;
   transform: translateX(-50%) translateY(8px);
-  background: var(--text);
-  color: #F6F3EE;
+  background: var(--toast-bg);
+  color: var(--toast-fg);
   font-size: 13px;
   letter-spacing: .03em;
   padding: 9px 20px;
@@ -2127,9 +2270,9 @@ textarea.ta-auto {
 .diag-row .k { color: var(--text-2); flex: none; min-width: 68px; }
 .diag-row .v { color: var(--text); word-break: break-all; }
 .diag-row.ok .v { color: var(--accent-deep); }
-.diag-row.warn { background: rgba(214, 176, 122, .16); }
-.diag-row.warn .v { color: #9A7434; }
-.diag-row.bad { background: rgba(196, 148, 148, .16); }
+.diag-row.warn { background: var(--danger-soft); }
+.diag-row.warn .v { color: var(--sent-amber); }
+.diag-row.bad { background: var(--danger-soft); }
 .diag-row.bad .v { color: var(--danger-deep); }
 
 /* ---------- 顶栏（参考 growth-desk：日期 + 实时时钟 + 本地标识） ---------- */
@@ -2181,8 +2324,8 @@ textarea.ta-auto {
 }
 .local-badge svg { width: 11px; height: 11px; }
 /* 同步完成时徽标轻闪一下，给一个"确实同步过了"的视觉确认 */
-.local-badge.stale { color: #9A7434; }
-.local-badge.stale svg { color: #9A7434; }
+.local-badge.stale { color: var(--sent-amber); }
+.local-badge.stale svg { color: var(--sent-amber); }
 .local-badge.just-synced {
   animation: badgePulse .9s ease;
 }
@@ -2209,7 +2352,7 @@ textarea.ta-auto {
 
 .side-backdrop {
   position: fixed; inset: 0;
-  background: rgba(61, 58, 54, .22);
+  background: var(--scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   z-index: 39;
@@ -2310,13 +2453,13 @@ textarea.ta-auto {
   transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
 }
 .comp-act:hover { color: var(--text); background: var(--surface); }
-.comp-act.danger:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.comp-act.danger:hover { color: var(--danger-deep); background: var(--danger-soft); }
 
 /* 临期 ≤3 天：标红 */
 .comp-card.urgent {
   box-shadow: inset 0 0 0 1.5px rgba(196, 148, 148, .5), var(--shadow-btn);
 }
-.comp-card.urgent .comp-count { background: var(--danger); color: #FFFFFF; }
+.comp-card.urgent .comp-count { background: var(--danger); color: var(--on-accent); }
 .comp-card.urgent .comp-deadline { color: var(--danger-deep); font-weight: 600; }
 /* 已过期：置灰归档 */
 .comp-card.expired { opacity: .55; filter: grayscale(.7); }
@@ -2426,7 +2569,7 @@ textarea.ta-auto {
 }
 .h-row:hover .ops button { opacity: 1; }
 .h-row .ops button:hover { color: var(--text); background: var(--surface-soft); }
-.h-row .ops button.danger:hover { color: var(--danger-deep); background: rgba(196, 148, 148, .12); }
+.h-row .ops button.danger:hover { color: var(--danger-deep); background: var(--danger-soft); }
 .h-row .ops svg { width: 12px; height: 12px; }
 @media (hover: none) { .h-row .ops button { opacity: .55; } }
 
@@ -2465,7 +2608,7 @@ textarea.ta-auto {
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--text);
-  background: #FFFFFF;
+  background: var(--surface-hi);
   border: 1px solid var(--line);
   border-radius: 10px;
   outline: none;
@@ -2510,7 +2653,7 @@ textarea.ta-auto {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #6E6A64;
+  color: var(--text-2);
   background: transparent;
   border: 1px solid transparent;
   transition: transform 150ms var(--ease), opacity 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
@@ -2530,7 +2673,7 @@ textarea.ta-auto {
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: .02em;
-  color: #6E6A64;
+  color: var(--text-2);
   background: transparent;
   border: 1px solid transparent;
   transition: transform 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
@@ -2548,15 +2691,15 @@ textarea.ta-auto {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, .78);
-  border: 1px solid rgba(120, 110, 100, .12);
-  box-shadow: 0 1px 5px rgba(90, 80, 70, .10);
+  background: var(--fab-bg, rgba(255, 255, 255, .78));
+  border: 1px solid var(--fab-line, rgba(120, 110, 100, .12));
+  box-shadow: 0 1px 5px var(--fab-shadow, rgba(90, 80, 70, .10));
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   opacity: .62;
 }
 .fab-stack .fab-btn:hover,
-.fab-stack .to-top:hover { opacity: 1; background: #FFFFFF; color: var(--text); }
+.fab-stack .to-top:hover { opacity: 1; background: var(--surface-hi); color: var(--text); }
 .fab-stack .fab-btn:active,
 .fab-stack .to-top:active { opacity: 1; transform: scale(.92); }
 .fab-stack .to-top span { display: none; }
@@ -2596,8 +2739,8 @@ textarea.ta-auto {
 }
 /* ==================== v24：复盘 · 关键词标色 · 记账提醒 · 食堂 ==================== */
 /* 关键词标色：警示=红、积极=绿，其余记录不变色 */
-.tl-word.sent-warn, .his-row .w.sent-warn, .rv-sent-warn { color: #B4544E; }
-.tl-word.sent-good, .his-row .w.sent-good, .rv-sent-good { color: #4E7F57; }
+.tl-word.sent-warn, .his-row .w.sent-warn, .rv-sent-warn { color: var(--sent-warn); }
+.tl-word.sent-good, .his-row .w.sent-good, .rv-sent-good { color: var(--sent-good); }
 #view-review  .view-head h2::before { background: var(--m-rose); }
 #view-canteen .view-head h2::before { background: var(--m-sage); }
 
@@ -2611,21 +2754,21 @@ textarea.ta-auto {
 .rv-cell { background: var(--surface-soft); border-radius: 10px; padding: 9px 10px; min-width: 0; }
 .rv-cell .k { font-size: 11.5px; color: var(--text-3); margin-bottom: 3px; }
 .rv-cell .v { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rv-cell .v.warn { color: #B4544E; }
-.rv-cell .v.good { color: #4E7F57; }
+.rv-cell .v.warn { color: var(--sent-warn); }
+.rv-cell .v.good { color: var(--sent-good); }
 .rv-insight { font-size: 13.5px; line-height: 1.55; background: var(--accent-soft); color: var(--accent-deep); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
 .rv-list-t { font-size: 12px; color: var(--text-3); margin: 10px 0 4px; }
 .rv-line { display: flex; gap: 8px; font-size: 13.5px; padding: 3px 0; }
 .rv-line .tm { color: var(--text-3); font-variant-numeric: tabular-nums; flex: none; }
-.rv-line.sent-warn { color: #B4544E; }
-.rv-line.sent-good { color: #4E7F57; }
+.rv-line.sent-warn { color: var(--sent-warn); }
+.rv-line.sent-good { color: var(--sent-good); }
 .rv-wordrow { margin-bottom: 14px; }
 .rv-wordrow > .lbl { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 6px; }
 .rv-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.rv-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; border: 1.5px solid var(--line); background: #FFFFFF; font-size: 12.5px; }
+.rv-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface-hi); font-size: 12.5px; }
 .rv-chip button { display: grid; place-items: center; width: 16px; height: 16px; color: var(--text-3); font-size: 14px; line-height: 1; }
-.rv-chip.warn { color: #B4544E; border-color: rgba(180, 84, 78, .45); }
-.rv-chip.good { color: #4E7F57; border-color: rgba(78, 127, 87, .45); }
+.rv-chip.warn { color: var(--sent-warn); border-color: rgba(180, 84, 78, .45); }
+.rv-chip.good { color: var(--sent-good); border-color: rgba(78, 127, 87, .45); }
 .rv-switch { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 8px; }
 .rv-switch input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 
@@ -2637,7 +2780,7 @@ textarea.ta-auto {
 .ct-meal-state { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
 .ct-sub { font-size: 12px; color: var(--text-3); margin: 10px 0 5px; }
 .ct-chiprow { display: flex; flex-wrap: wrap; gap: 6px; }
-.ct-chip { padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: #FFFFFF; font-size: 13px; line-height: 1.2; }
+.ct-chip { padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface-hi); font-size: 13px; line-height: 1.2; }
 .ct-chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); font-weight: 550; }
 .ct-dishpick { max-height: 140px; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-bottom: 4px; }
 .ct-quick { display: flex; gap: 8px; margin: 8px 0 4px; }
@@ -2648,10 +2791,10 @@ textarea.ta-auto {
 .ct-photo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .ct-photo-btns .ghost-btn { padding: 8px 12px; font-size: 13px; background: var(--surface-soft); }
 .ct-note { width: 100%; margin: 10px 0; }
-.ct-save { width: 100%; padding: 11px; border-radius: 10px; background: var(--accent); color: #FFFFFF; font-size: 14.5px; font-weight: 600; }
+.ct-save { width: 100%; padding: 11px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 14.5px; font-weight: 600; }
 .ct-save:active { transform: scale(.98); }
-.ct-del { margin-top: 8px; width: 100%; padding: 8px; border-radius: 10px; color: var(--danger-deep); background: rgba(196, 148, 148, .12); font-size: 13px; }
-.ct-sel { font-size: 13.5px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: #FFFFFF; max-width: 45%; }
+.ct-del { margin-top: 8px; width: 100%; padding: 8px; border-radius: 10px; color: var(--danger-deep); background: var(--danger-soft); font-size: 13px; }
+.ct-sel { font-size: 13.5px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface-hi); max-width: 45%; }
 </style>
 </head>
 <body>
@@ -2726,6 +2869,15 @@ textarea.ta-auto {
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 7 5-5 5 5"/><path d="M4 21h16"/></svg>
           <span class="label">导入备份</span>
         </button>
+      </div>
+      <!-- v25.4：外观（跟随系统 / 浅色 / 深色） -->
+      <div class="side-theme" id="sideTheme" role="group" aria-label="外观">
+        <svg class="st-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 3.6v16.8" /><path d="M12 3.6a8.4 8.4 0 0 1 0 16.8Z" fill="currentColor" stroke="none"/></svg>
+        <div class="st-opts">
+          <button type="button" class="st-opt" data-theme-opt="auto" title="跟随系统深色模式">自动</button>
+          <button type="button" class="st-opt" data-theme-opt="light" title="始终浅色">浅色</button>
+          <button type="button" class="st-opt" data-theme-opt="dark" title="始终深色">深色</button>
+        </div>
       </div>
       <p class="foot-note" id="footNote">本地存储 · 无需登录</p>
     </div>
@@ -3583,7 +3735,7 @@ function defaultSync() {
 function defaultState() {
   return {
     version: 2,
-    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true },
+    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, theme: "auto" },
     words: DEFAULT_WORDS.map((w, i) => ({ id: "w" + (i + 1), text: w.text, color: w.color })),
     places: DEFAULT_PLACES.map((p, i) => ({ id: "p" + (i + 1), name: p })), // 识别地址库
     records: [],   // { id, wordId, wordText, color, combo, placeId, noPlace, spanId, ts }
@@ -3700,6 +3852,8 @@ function normalizeState(d) {
     s.ui.lastNudge = Number(d.ui.lastNudge) > 0 ? Math.floor(Number(d.ui.lastNudge)) : 0;
     s.ui.showMoves = d.ui.showMoves !== false;
     s.ui.lgPromptOn = d.ui.lgPromptOn !== false; /* v24 记账提醒开关：默认开，老数据视为开 */
+    /* v25.4 外观：auto 跟随系统 / light / dark；老数据没有这个字段就当 auto */
+    s.ui.theme = ["auto", "light", "dark"].includes(d.ui.theme) ? d.ui.theme : "auto";
   }
   if (Array.isArray(d.words))   s.words   = d.words.filter(w => w && typeof w.text === "string").map(w => ({ id: String(w.id || uid()), text: w.text.slice(0, 10), color: validColor(w.color) }));
   if (Array.isArray(d.places))  s.places  = d.places.filter(p => p && typeof p.name === "string" && p.name.trim()).map(p => ({ id: String(p.id || uid()), name: p.name.trim().slice(0, 12) }));
@@ -3842,6 +3996,52 @@ const state = loadState();
 stateReady = true;
 
 /* ============================================================
+   v25.4 深色模式：跟随系统 / 手动锁浅 / 手动锁深
+   —— html[data-mode] 由这里统一维护，CSS 只认这个属性；
+      真正把「第一帧」定下来的是 <head> 里那段内联脚本（防白闪）。
+   ============================================================ */
+const THEME_MODES = ["auto", "light", "dark"];
+const darkMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+function themeMode() {
+  const m = state && state.ui && state.ui.theme;
+  return THEME_MODES.includes(m) ? m : "auto";
+}
+function systemPrefersDark() { return !!(darkMQ && darkMQ.matches); }
+function resolvedDark() {
+  const m = themeMode();
+  return m === "dark" || (m === "auto" && systemPrefersDark());
+}
+function applyTheme() {
+  const dark = resolvedDark();
+  document.documentElement.setAttribute("data-mode", dark ? "dark" : "light");
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", dark ? "#14130F" : "#FAF8F5");
+  document.querySelectorAll("[data-theme-opt]").forEach(btn => {
+    const on = btn.dataset.themeOpt === themeMode();
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+function setThemeMode(mode) {
+  if (!THEME_MODES.includes(mode)) return;
+  state.ui.theme = mode;
+  saveState();
+  applyTheme();
+  if (mode === "auto") toast(systemPrefersDark() ? "外观：跟随系统（现在是深色）" : "外观：跟随系统（现在是浅色）");
+  else toast(mode === "dark" ? "外观：深色" : "外观：浅色");
+}
+document.querySelectorAll("[data-theme-opt]").forEach(btn => {
+  btn.addEventListener("click", () => setThemeMode(btn.dataset.themeOpt));
+});
+if (darkMQ) {
+  const onSysChange = () => { if (themeMode() === "auto") applyTheme(); };
+  if (darkMQ.addEventListener) darkMQ.addEventListener("change", onSysChange);
+  else if (darkMQ.addListener) darkMQ.addListener(onSysChange);
+}
+applyTheme();
+
+/* ============================================================
    工具函数 —— 时间 / 日期 / 金额
    ============================================================ */
 const WEEK = ["日", "一", "二", "三", "四", "五", "六"];
@@ -3932,8 +4132,8 @@ function prevAnchorTs(prevRec, nextTs) {
   const base = Number(prevRec && prevRec.ts) || 0;
   if (!base) return base;
   /* v25.3：这条自己填了结束时间，下一段就把它当作锚点，别再往上一条的 ts 上算 */
-  if (prevRec && Number(prevRec.toTs) > base) return Number(prevRec.toTs);
   let anchor = base;
+  if (prevRec && Number(prevRec.toTs) > base) anchor = Number(prevRec.toTs);
   let sp = null;
   if (prevRec.spanId) sp = (state.spans || []).find(x => x.id === prevRec.spanId) || null;
   if (!sp) {
@@ -3943,7 +4143,9 @@ function prevAnchorTs(prevRec, nextTs) {
   }
   if (sp && sp.endTs) {
     /* 期间还没结束 / 结束得比记录还早 / 下一跳在期间内 → 按记录本身 */
-    if (sp.endTs > base && !(isFinite(nextTs) && nextTs < sp.endTs)) anchor = sp.endTs;
+    /* v25.4：期间结束得比记录自己的结束还晚（小镇大厨 22:33 结束、期间到 22:51），
+       下一条应该从「离开期间」算起，不能用记录自己的结束时间 */
+    if (sp.endTs > base && !(isFinite(nextTs) && nextTs < sp.endTs)) anchor = Math.max(anchor, sp.endTs);
   }
   /* ★ v24.2：夹在两条记录中间的「期间块」也参与锚点。
      例：07:55 记完 → 08:00–09:40 上课 → 09:50 拉屎，
@@ -4746,16 +4948,23 @@ function finalizeMoves(seq) {
 
 function showMovesOn() { return state.ui.showMoves !== false; }
 
-/* 期间区块头部：标题 + 开始时间 + 编辑/删除（参考 memos 的行内操作） */
+/* 期间区块头部：标题 + 起止时间 + 地点 + 编辑/删除
+   v25.4：改成两行栅格（标题 / 起止时间），三个按钮整体靠右跨两行。
+   以前是 flex-wrap 硬挤：标题和时间占满第一行，按钮被挤到第二行，
+   中间空出一大片绿色，看着像坏了。 */
 function buildSpanHead(sp) {
   const head = document.createElement("div");
   head.className = "span-head" + (sp.endTs ? "" : " live");
+  head.title = sp.title;   /* 名字被省略号截断时，长按/悬停能看全 */
   const t = document.createElement("span");
   t.className = "t";
   t.textContent = "▣ " + sp.title;
+  const meta = document.createElement("span");
+  meta.className = "sh-meta";
   const st = document.createElement("span");
   st.className = "st";
   st.textContent = fmtTime(sp.startTs) + " 开始" + (sp.endTs ? " · " + fmtTime(sp.endTs) + " 结束" : " · 进行中");
+  meta.appendChild(st);
   const ops = document.createElement("span");
   ops.className = "span-ops";
   /* ★ v17：期间也能标地点（上课在教学楼、开会在会议室），并参与动线 */
@@ -4767,7 +4976,7 @@ function buildSpanHead(sp) {
     const nm = document.createElement("span");
     nm.textContent = curPl.name;
     tag.appendChild(nm);
-    head.appendChild(tag);
+    meta.appendChild(tag);
   }
   const pm = document.createElement("button");
   pm.type = "button";
@@ -4789,7 +4998,7 @@ function buildSpanHead(sp) {
   de.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   de.addEventListener("click", (e) => { e.stopPropagation(); deleteSpan(sp.id); });
   ops.append(pm, ed, de);
-  head.append(t, st, ops);
+  head.append(t, meta, ops);
   return head;
 }
 
@@ -4829,14 +5038,41 @@ function buildSpanTail(sp, count) {
   return tail;
 }
 
+/* v25.4：历史记录里的期间行（紧凑版，只报名字/起止/时长/条数，明细照常列在下面） */
+function buildHisSpanRow(sp, items) {
+  const row = document.createElement("div");
+  row.className = "his-span" + (sp.endTs ? "" : " live");
+  row.dataset.span = sp.id;
+  const ic = document.createElement("span");
+  ic.className = "ic";
+  ic.textContent = "▣";
+  const t = document.createElement("span");
+  t.className = "t";
+  t.textContent = sp.title;
+  const tm = document.createElement("span");
+  tm.className = "tm";
+  tm.textContent = fmtTime(sp.startTs) + " – " + (sp.endTs ? fmtTime(sp.endTs) : "进行中");
+  const d = document.createElement("span");
+  d.className = "d";
+  if (sp.endTs) d.textContent = fmtSpanDur(sp.endTs - sp.startTs);
+  const n = (items || []).filter(x => x.kind === "rec" && x.data.ts >= sp.startTs && (!sp.endTs || x.data.ts <= sp.endTs)).length;
+  const c = document.createElement("span");
+  c.className = "cnt";
+  c.textContent = n ? n + " 条" : "空";
+  row.append(ic, t, tm, d, c);
+  /* 长按/悬停看全名（窄屏名字可能被省略） */
+  row.title = "期间：" + sp.title + " " + tm.textContent;
+  return row;
+}
+
 /* 期间内的动线：这段时间里换过地点，就在区块顶部给一条 A → B */
 function buildSpanInnerMove(sp, inner) {
+  const recs = inner.filter(x => x.kind === "rec").map(x => x.data);
+  if (!recs.length) return null;
+  const { seq } = buildMoves(recs.map(r => ({ kind: "rec", data: r })));
+  if (seq.length < 2) return null;   /* v25.4：没动线就别塞一个空盒子（原来会多出 6px 空档） */
   const wrap = document.createElement("div");
   wrap.className = "span-move";
-  const recs = inner.filter(x => x.kind === "rec").map(x => x.data);
-  if (!recs.length) return wrap;
-  const { seq } = buildMoves(recs.map(r => ({ kind: "rec", data: r })));
-  if (seq.length < 2) return wrap;
   const lab = document.createElement("span");
   lab.className = "mv-label";
   lab.textContent = "动线";
@@ -4992,7 +5228,7 @@ function renderTimeline(flashId) {
         const t = itemTs(it);
         return t >= sp.startTs && (!sp.endTs || t <= sp.endTs);
       });
-      if (inner.length) blk.appendChild(buildSpanInnerMove(sp, inner)); /* 期间内也要能动线 */
+      if (inner.length) { const mvEl = buildSpanInnerMove(sp, inner); if (mvEl) blk.appendChild(mvEl); } /* 期间内也要能动线 */
       /* ★ v17：这个期间作为「目的地」的动线（比如 宿舍 → 教学楼）画在头部之后，
          这样期间也能参与动线，不再只有普通记录才推动线。 */
       spanMoves.forEach(m => { if (m.spanId && m.spanId === sp.id) blk.appendChild(buildMoveRow(m)); });
@@ -7466,7 +7702,11 @@ function renderHistory() {
   const histDiff = {};
   for (let i = 1; i < recsSorted.length; i++) {
     if (recDay(recsSorted[i]) !== recDay(recsSorted[i - 1])) continue;
-    histDiff[recsSorted[i].id] = fmtDiff(recsSorted[i].ts - recsSorted[i - 1].ts);
+    /* v25.4：和记录台口径统一 —— 上一条在期间里就按期间结束算，
+       上一条自己填了结束时间就按它自己的结束算。以前历史是硬减 ts，
+       同一条记录在记录台显示「30 分钟」、在历史里显示「1 小时 40 分」。 */
+    const from = prevAnchorTs(recsSorted[i - 1], recsSorted[i].ts);
+    histDiff[recsSorted[i].id] = fmtDiff(recsSorted[i].ts - from);
   }
 
   for (let gi = groups.length - 1; gi >= 0; gi--) {
@@ -7474,6 +7714,29 @@ function renderHistory() {
     const day = document.createElement("div");
     day.className = "his-day";
     day.dataset.k = g.key;   /* v19：分组日期挂到 DOM 上，测试和定位都用得上 */
+
+    /* v25.4：历史里的期间 —— 以前只渲染 records/todos，过去那些天的期间整块都看不到
+       （用户翻了最近 7 天，一个期间都没有）。这里按和记录台一样的口径挑出当天的期间。 */
+    const daySpans = state.spans.filter(sp => {
+      const kStart = dayKey(sp.startTs);
+      const kEnd = sp.endTs ? dayKey(sp.endTs) : "";
+      if (kStart !== kEnd && kEnd) return kEnd === g.key;   /* 跨零点的归到结束那天 */
+      return kStart === g.key;
+    }).sort((x, y) => x.startTs - y.startTs);
+    const spanMatch = (sp) => toks.every(t => {
+      if (isDateTok(t)) return true;                       /* 已经在这一天里了 */
+      if (isTimeTok(t)) { const tt = t.length === 4 ? "0" + t : t; return fmtTime(sp.startTs) === tt || (sp.endTs && fmtTime(sp.endTs) === tt); }
+      return String(sp.title || "").toLowerCase().includes(t);
+    });
+    const shownSpans = searching ? daySpans.filter(spanMatch) : daySpans;
+    const spanOfRec = (r) => {
+      if (r.spanId) {
+        const hit = daySpans.find(x => x.id === r.spanId);
+        if (hit) return hit;
+      }
+      const hits = daySpans.filter(x => r.ts >= x.startTs && (x.endTs ? r.ts <= x.endTs : true));
+      return hits.length ? hits.sort((x, y) => y.startTs - x.startTs)[0] : null;
+    };
 
     const head = document.createElement("button");
     head.type = "button";
@@ -7492,7 +7755,7 @@ function renderHistory() {
 
     const meta = document.createElement("span");
     meta.className = "his-meta";
-    meta.textContent = g.items.length + " 条";
+    meta.textContent = g.items.length + " 条" + (daySpans.length ? " · " + daySpans.length + " 期间" : "");
     const arrow = document.createElement("span");
     arrow.className = "his-arrow";
     arrow.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
@@ -7556,10 +7819,26 @@ function renderHistory() {
       }
     }
 
-    g.items.forEach(it => {
+    /* v25.4：期间区块按时间插到当天的记录之间（期间内的记录照常列，左侧加一道竖线） */
+    const seq = g.items.map(it => ({ ts: itemTs(it), kind: "item", it }));
+    shownSpans.forEach(sp => {
+      const first = dayKey(sp.startTs) === g.key ? sp.startTs : dayRange(g.key).start;
+      seq.push({ ts: first, kind: "span", sp });
+    });
+    seq.sort((x, y) => {
+      if (x.ts !== y.ts) return x.ts - y.ts;
+      if (x.kind === "span" && y.kind !== "span") return -1;
+      if (y.kind === "span" && x.kind !== "span") return 1;
+      return 0;
+    });
+
+    seq.forEach(node => {
+      if (node.kind === "span") { body.appendChild(buildHisSpanRow(node.sp, g.items)); return; }
+      const it = node.it;
       const row = document.createElement("div");
       const rowSt = it.kind === "todo" ? todoStatusOf(it.data) : "";
       row.className = "his-row" + (it.kind === "todo" ? " ti st-" + rowSt + (rowSt === "done" ? " done" : "") : "");
+      if (it.kind === "rec" && spanOfRec(it.data)) row.classList.add("in-span");
       row.dataset.id = it.data.id;
 
       if (it.kind === "rec") {
@@ -7594,8 +7873,14 @@ function renderHistory() {
 
       row.append(t, w);
 
-      /* 时长差：这条记录距上一条记录多久 */
-      if (it.kind === "rec" && histDiff[it.data.id]) {
+      /* 时长差：这条记录距上一条记录多久；自己填了结束时间就按自己的区间算 */
+      const ownEnd = it.kind === "rec" && it.data.toTs > it.data.ts ? it.data.toTs : 0;
+      if (ownEnd) {
+        const df = document.createElement("span");
+        df.className = "his-diff";
+        df.textContent = "至 " + fmtTime(ownEnd) + " · " + fmtDiff(ownEnd - it.data.ts);
+        row.appendChild(df);
+      } else if (it.kind === "rec" && histDiff[it.data.id]) {
         const df = document.createElement("span");
         df.className = "his-diff";
         df.textContent = histDiff[it.data.id];
@@ -8903,7 +9188,7 @@ function renderHealthChart() {
   if (path) s += '<path d="' + path + '" fill="none" stroke="var(--m-rose)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>';
   data.forEach((d, i) => {
     if (d.hr === null) return;
-    s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + yH(d.hr).toFixed(1) + '" r="3.2" fill="#FFFFFF" stroke="var(--m-rose)" stroke-width="1.8"/>';
+    s += '<circle cx="' + x(i).toFixed(1) + '" cy="' + yH(d.hr).toFixed(1) + '" r="3.2" fill="var(--surface)" stroke="var(--m-rose)" stroke-width="1.8"/>';
   });
   data.forEach((d, i) => {
     const dt = new Date(d.key + "T00:00:00");
@@ -11146,7 +11431,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.3 · 2026-11-19");
+    add("版本", "v25.4 · 2026-12-04");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
