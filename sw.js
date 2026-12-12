@@ -4,7 +4,7 @@
         导航请求「网络优先，离线回退缓存」——保证断网也能打开。
    升级：CACHE 版本号 +1，activate 时清理旧缓存。
    ============================================================ */
-const CACHE = "daily-record-v37";
+const CACHE = "daily-record-v38";
 
 const APP_SHELL = [
   "./",
@@ -40,13 +40,15 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; /* 只拦本站，比赛链接照常走网络 */
 
-  /* 页面导航：网络优先，失败时回退缓存的 HTML（离线可用） */
+  /* 页面导航：网络优先（绕过 HTTP 缓存），仅响应成功才回写缓存，失败时离线回退 */
   if (req.mode === "navigate") {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
         .catch(() =>
@@ -60,7 +62,7 @@ self.addEventListener("fetch", (event) => {
   const isHTML = req.destination === "document" || /\.html?($|\?)/.test(url.pathname);
   if (isHTML) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();

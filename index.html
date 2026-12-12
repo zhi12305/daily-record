@@ -1398,6 +1398,8 @@ textarea.ta-auto {
 .his-span .tm { font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .his-span .d { margin-left: auto; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .his-span .cnt { font-size: 11.5px; color: var(--text-3); }
+.his-span .his-ops { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.his-span .his-ops .tl-edit, .his-span .his-ops .tl-del { width: 28px !important; height: 28px !important; }
 .his-span.live { box-shadow: inset 0 0 0 1px rgba(143, 165, 136, .45); }
 .his-row.in-span { margin-left: 8px; border-left: 2px solid var(--accent-soft); padding-left: 10px; }
 /* ============================================================
@@ -3284,6 +3286,7 @@ textarea.ta-auto {
         </div>
       </div>
     </div>
+    <div class="edit-hint" id="editLateHint" hidden></div>
     <div class="edit-time" id="editEndRow" hidden>
       <div class="edit-field">
         <span class="lbl">结束日期</span>
@@ -3327,6 +3330,7 @@ textarea.ta-auto {
         </div>
       </div>
     </div>
+    <div class="edit-hint" id="backLateHint" hidden></div>
     <div class="back-quick">
       <button type="button" class="ghost-btn" data-back-ago="10">10分钟前</button>
       <button type="button" class="ghost-btn" data-back-ago="30">半小时前</button>
@@ -3551,7 +3555,7 @@ textarea.ta-auto {
       </div>
       <p class="cloud-hint">
         新建共享组会把本机现有数据上传，并生成一个共享码；其他人输入该共享码即可看到同一份数据。<br>
-        本期数据按「后保存的覆盖先保存的」处理。
+        多台设备同步时按条目合并，不会互相覆盖。
       </p>
     </div>
 
@@ -3573,7 +3577,7 @@ textarea.ta-auto {
           <button class="primary-btn" id="btnCloudSyncNow">立即同步</button>
         </div>
       </div>
-      <p class="cloud-hint">把共享码发给家人 / 同事，他们在自己设备上输入即可同步。改动后约 1.5 秒自动上传，每 12 秒拉取一次。<br>多台设备各记各的也没问题：同步时按条目合并，不会互相覆盖。</p>
+      <p class="cloud-hint">把共享码发给家人 / 同事，他们在自己设备上输入即可同步。改动后约 1.5 秒自动上传，切回前台或每分钟自动拉取。<br>多台设备各记各的也没问题：同步时按条目合并，不会互相覆盖。</p>
     </div>
   </div>
 </div>
@@ -3859,20 +3863,37 @@ function normalizeState(d) {
   if (Array.isArray(d.places))  s.places  = d.places.filter(p => p && typeof p.name === "string" && p.name.trim()).map(p => ({ id: String(p.id || uid()), name: p.name.trim().slice(0, 12) }));
   if (Array.isArray(d.records)) s.records = d.records.filter(r => r && typeof r.ts === "number").map(r => {
     const o = { id: String(r.id || uid()), wordId: String(r.wordId || ""), wordText: String(r.wordText || "").slice(0, 100), color: validColor(r.color), combo: !!r.combo, placeId: String(r.placeId || ""), noPlace: !!r.noPlace, spanId: String(r.spanId || ""), ts: r.ts };
+    /* v25.5：保留显式归属日 r.day，防止刷新/同步后被白名单清洗掉 */
+    if (validDate(r.day)) o.day = validDate(r.day);
     /* v25.3：这条记录自己的起止（可选） */
     if (typeof r.toTs === "number" && r.toTs > r.ts) { o.fromTs = r.ts; o.toTs = r.toTs; }
+    if (Number(r.updatedAt) > 0) o.updatedAt = Math.floor(Number(r.updatedAt));
     return o;
   });
   /* 期间（一心多用）：标题必填、时间合法才保留 */
-  if (Array.isArray(d.spans)) s.spans = d.spans.filter(sp => sp && typeof sp.title === "string" && sp.title.trim() && typeof sp.startTs === "number").map(sp => ({ id: String(sp.id || uid()), title: sp.title.trim().slice(0, 20), startTs: sp.startTs, endTs: Number(sp.endTs) > 0 ? Math.floor(Number(sp.endTs)) : 0, placeId: String(sp.placeId || ""), noPlace: !!sp.noPlace }));
+  if (Array.isArray(d.spans)) s.spans = d.spans.filter(sp => sp && typeof sp.title === "string" && sp.title.trim() && typeof sp.startTs === "number").map(sp => {
+    const o = { id: String(sp.id || uid()), title: sp.title.trim().slice(0, 20), startTs: sp.startTs, endTs: Number(sp.endTs) > 0 ? Math.floor(Number(sp.endTs)) : 0, placeId: String(sp.placeId || ""), noPlace: !!sp.noPlace };
+    if (Number(sp.updatedAt) > 0) o.updatedAt = Math.floor(Number(sp.updatedAt));
+    return o;
+  });
   if (Array.isArray(d.todos))   s.todos   = d.todos.filter(t => t && typeof t.text === "string").map(t => {
     /* v24：三态（待办/进行中/完成）。老数据只有 done 布尔 → 换算成状态，不丢任何历史 */
     const st = (t.status === "doing" || t.status === "done") ? t.status : (!!t.done ? "done" : "todo");
-    return { id: String(t.id || uid()), text: t.text.slice(0, 80), status: st, done: st === "done", createdAt: Number(t.createdAt) || Date.now() };
+    const o = { id: String(t.id || uid()), text: t.text.slice(0, 80), status: st, done: st === "done", createdAt: Number(t.createdAt) || Date.now() };
+    if (Number(t.updatedAt) > 0) o.updatedAt = Math.floor(Number(t.updatedAt));
+    return o;
   });
-  if (Array.isArray(d.comps))   s.comps   = d.comps.filter(c => c && typeof c.name === "string" && c.name.trim()).map(c => ({ id: String(c.id || uid()), name: c.name.trim().slice(0, 40), url: String(c.url || "").slice(0, 300), deadline: validDate(c.deadline), poster: typeof c.poster === "string" ? c.poster.slice(0, 300000) : "", note: String(c.note || "").slice(0, 30), createdAt: Number(c.createdAt) || Date.now() }));
+  if (Array.isArray(d.comps))   s.comps   = d.comps.filter(c => c && typeof c.name === "string" && c.name.trim()).map(c => {
+    const o = { id: String(c.id || uid()), name: c.name.trim().slice(0, 40), url: String(c.url || "").slice(0, 300), deadline: validDate(c.deadline), poster: typeof c.poster === "string" ? c.poster.slice(0, 300000) : "", note: String(c.note || "").slice(0, 30), createdAt: Number(c.createdAt) || Date.now() };
+    if (Number(c.updatedAt) > 0) o.updatedAt = Math.floor(Number(c.updatedAt));
+    return o;
+  });
   if (Array.isArray(d.memos))   s.memos   = d.memos.filter(m => m && typeof m.text === "string" && m.text.trim()).map(m => ({ id: String(m.id || uid()), text: m.text.slice(0, 2000), createdAt: Number(m.createdAt) || Date.now(), updatedAt: Number(m.updatedAt) || 0 }));
-  if (Array.isArray(d.health))  s.health  = d.health.filter(h => h && validDate(h.date)).map(h => ({ id: String(h.id || uid()), date: validDate(h.date), sleep: Number(h.sleep) > 0 ? clampNum(h.sleep, 0, 24 * 60) : null, nap: Number(h.nap) > 0 ? clampNum(h.nap, 0, 720) : null, hr: Number(h.hr) > 0 ? clampNum(h.hr, 30, 220) : null }));
+  if (Array.isArray(d.health))  s.health  = d.health.filter(h => h && validDate(h.date)).map(h => {
+    const o = { id: String(h.id || uid()), date: validDate(h.date), sleep: Number(h.sleep) > 0 ? clampNum(h.sleep, 0, 24 * 60) : null, nap: Number(h.nap) > 0 ? clampNum(h.nap, 0, 720) : null, hr: Number(h.hr) > 0 ? clampNum(h.hr, 30, 220) : null };
+    if (Number(h.updatedAt) > 0) o.updatedAt = Math.floor(Number(h.updatedAt));
+    return o;
+  });
   /* v24：复盘词表 / 记账触发词（老数据没有就用默认值，见 defaultState） */
   if (Array.isArray(d.sentWarn))      s.sentWarn      = normWordList(d.sentWarn);
   if (Array.isArray(d.sentGood))      s.sentGood      = normWordList(d.sentGood);
@@ -3909,7 +3930,11 @@ function normalizeState(d) {
     s.ledgerCats.push({ key: "other", name: "其他", color: "#B6B0A8" });
   }
   /* 账目：分类按上面解析出的 ledgerCats 校验（显式传表，避免 TDZ） */
-  if (Array.isArray(d.ledger))  s.ledger  = d.ledger.filter(e => e && typeof e.amount === "number" && e.amount > 0 && typeof e.ts === "number").map(e => ({ id: String(e.id || uid()), type: e.type === "income" ? "income" : "expense", amount: e.amount, category: validCat(e.category, s.ledgerCats), note: String(e.note || "").slice(0, 30), ts: e.ts, qj: e.qj ? String(e.qj).slice(0, 32) : "" }));
+  if (Array.isArray(d.ledger))  s.ledger  = d.ledger.filter(e => e && typeof e.amount === "number" && e.amount > 0 && typeof e.ts === "number").map(e => {
+    const o = { id: String(e.id || uid()), type: e.type === "income" ? "income" : "expense", amount: e.amount, category: validCat(e.category, s.ledgerCats), note: String(e.note || "").slice(0, 30), ts: e.ts, qj: e.qj ? String(e.qj).slice(0, 32) : "" };
+    if (Number(e.updatedAt) > 0) o.updatedAt = Math.floor(Number(e.updatedAt));
+    return o;
+  });
 
   /* 只有「老数据里压根没有 words 字段」才补默认词。
      用户自己把词删光是合法的，不能在每次刷新时又冒出来（曾被当成"误触默认"的表现）。 */
@@ -4062,6 +4087,37 @@ function dayKey(ts) {
   /* 边界前 4 小时：退回到前一天再取日期 */
   d.setHours(d.getHours() - DAY_START_HOUR);
   return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+
+/* v25.5：4 点日界下的「归属日 + 几点」→ 真实时间戳。
+   04:00–23:59 为 dayStr 当天；00:00–03:59 为熬夜时段，真实时刻在 dayStr 次日凌晨，
+   这样凌晨 2:30 补记/编辑后会顺着排在 23:30 后面，且 dayKey(ts) 仍等于 dayStr。 */
+function dayTimeToTs(dayStr, timeStr) {
+  if (!isDayStr(dayStr) || !timeStr) return NaN;
+  const d = new Date(dayStr + "T" + timeStr + ":00");
+  const ts = d.getTime();
+  if (!isFinite(ts)) return NaN;
+  if (d.getHours() < DAY_START_HOUR) {
+    d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  return ts;
+}
+
+/* 凌晨 0:00–3:59 提示：明确告诉用户这条会归在所选日期的熬夜末尾（次日凌晨） */
+function syncLateNightHint(dateId, timeId, hintId) {
+  const hint = document.getElementById(hintId);
+  if (!hint) return;
+  const dv = (document.getElementById(dateId) || {}).value || "";
+  const tv = (document.getElementById(timeId) || {}).value || "";
+  const hh = parseInt(String(tv).split(":")[0], 10);
+  if (isDayStr(dv) && isFinite(hh) && hh >= 0 && hh < DAY_START_HOUR) {
+    hint.textContent = "凌晨 " + tv + " 归入 " + fmtDayLabel(dv) + " 熬夜时段（次日凌晨，按顺序排在当天末尾）";
+    hint.hidden = false;
+  } else {
+    hint.hidden = true;
+    hint.textContent = "";
+  }
 }
 
 /* ---------- v19：显式日归属 ----------
@@ -4436,7 +4492,7 @@ document.getElementById("btnComboConfirm").addEventListener("click", () => {
   const dateVal = document.getElementById("comboDate").value;
   const timeVal = document.getElementById("comboTime").value;
   if (!dateVal || !timeVal) { toast("请选择日期和时间"); return; }
-  const ts = new Date(dateVal + "T" + timeVal + ":00").getTime();
+  const ts = dayTimeToTs(dateVal, timeVal);
   if (!isFinite(ts)) { toast("时间格式不正确"); return; }
   const note = document.getElementById("comboNote").value.trim();
   const text = comboSel.map(w => w.text).join("、") + (note ? "（" + note + "）" : "");
@@ -4512,25 +4568,27 @@ function renderWords() {
 
 /* 统一记录入口：生成 id + 时间戳，落库，渲染并定位到新行 */
 function pushRecord(fields) {
+  const hasExplicitTs = !!(fields && isFinite(fields.ts) && fields.ts > 0);
   /* 补记模式下，时间点由用户选定；否则取当前时刻 */
-  const ts = (isFinite(backTs) && backTs) ? backTs : Date.now();
+  const useBack = !hasExplicitTs && isFinite(backTs) && backTs;
+  const ts = hasExplicitTs ? fields.ts : (useBack ? backTs : Date.now());
   const rec = Object.assign({ id: uid(), ts }, fields);
-  /* v19：补记弹层里用户选的日期优先于 4 点日界（把凌晨 1 点的记录钉在今天） */
-  if (isFinite(backTs) && backTs && isDayStr(backDay) && backDay !== dayKey(ts)) rec.day = backDay;
+  /* v19：补记弹层里用户选的日期与 4 点日界不同才显式钉住归属日 */
+  if (useBack && isDayStr(backDay) && backDay !== dayKey(rec.ts)) rec.day = backDay;
   /* 期间进行中：记录自动归入当前期间（一心多用）；但如果补记到期间开始之前，就不塞进去 */
   const as = activeSpan();
-  if (as && ts >= as.startTs) rec.spanId = as.id;
+  if (as && rec.ts >= as.startTs) rec.spanId = as.id;
   state.records.push(rec);
   /* v24：含「买」等触发词 → 稍后弹记账确认（只在本机录入时触发） */
   maybeLedgerPrompt(rec);
   /* 补记模式：时间往后走一分钟，连续补记按顺序排列，不会堆在同一个点 */
-  if (isFinite(backTs) && backTs) { backTs = Math.min(backTs + 60000, Date.now()); backSyncTrigger(); }
+  if (useBack) { backTs = Math.min(backTs + 60000, Date.now()); backSyncTrigger(); }
   saveState();
   /* 补记到更早的日期：主页只显示当天，这条会进历史记录 */
   if (recDay(rec) !== dayKey(Date.now())) {
     refreshRecordViews();
     openHistoryKey = recDay(rec);
-    toast("已补记到 " + fmtDayLabel(recDay(rec)) + " " + fmtTime(ts) + "，在历史记录里", "去看看", () => { location.hash = "#/history"; route(); });
+    toast("已补记到 " + fmtDayLabel(recDay(rec)) + " " + fmtTime(rec.ts) + "，在历史记录里", "去看看", () => { location.hash = "#/history"; route(); });
     return rec;
   }
   renderTimeline(rec.id);
@@ -4565,6 +4623,7 @@ function endSpan() {
   /* 结束时间一律取「此刻」——期间内有没有记录、过了多久都按真实时长算。
      只有一种情况要往后推：开始时间在将来（极少见），保证结束晚于开始 */
   sp.endTs = Math.max(Date.now(), sp.startTs + 1000);
+  sp.updatedAt = Date.now();
   saveState();
   renderSpanBar();
   renderTimeline();
@@ -4703,22 +4762,28 @@ function backSyncTrigger() {
   });
 }
 
-/* 弹层里的「保存」交给谁：默认改全局补记状态（记录台），历史页会换成自己的回调 */
+/* 弹层里的「保存」交给谁：默认改全局补记状态（记录台），历史页会通过 opts.onSave 接管，不碰全局 backTs/backDay */
 let backAfterSave = null;
+let backModalDay = null;
 
-function openBackModal(seed) {
+function openBackModal(seed, opts) {
+  opts = opts || {};
   const base = (isFinite(seed) && seed) ? seed : (backTs || Date.now());
-  backTs = backTs || Date.now();
+  /* v25.5：打开弹层绝不提前改写全局 backTs / backDay，点「取消」不会悄悄锁死补记态 */
+  backAfterSave = typeof opts.onSave === "function" ? opts.onSave : null;
+  backModalDay = isDayStr(opts.day) ? opts.day : (!backAfterSave && isDayStr(backDay) ? backDay : null);
   const d = new Date(base);
-  /* ★ v21：已有明确归属日时（从历史页 11.1 点进来），日期框就显示 11.1，
-     不能被 4 点日界改写成 10.31 —— 否则用户点开一看日期是 10.31，
-     时间还没改就点确定，就用 10.31 覆盖掉了本来正确的归属。 */
-  document.getElementById("backDate").value = (isDayStr(backDay) ? backDay : dayKey(base));
+  document.getElementById("backDate").value = (isDayStr(backModalDay) ? backModalDay : dayKey(base));
   document.getElementById("backTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  syncLateNightHint("backDate", "backTime", "backLateHint");
   document.getElementById(BACK_MODAL_ID).hidden = false;
 }
 
-function closeBackModal() { document.getElementById(BACK_MODAL_ID).hidden = true; }
+function closeBackModal() {
+  backAfterSave = null;
+  backModalDay = null;
+  document.getElementById(BACK_MODAL_ID).hidden = true;
+}
 
 function backReset() {
   backTs = null;
@@ -4734,18 +4799,31 @@ function backBind() {
   window.__backClose = closeBackModal;
   window.__backReset = backReset;
   const modal = document.getElementById(BACK_MODAL_ID);
-  document.querySelectorAll("[data-back-open]").forEach(btn => btn.addEventListener("click", () => { backAfterSave = null; backDay = null; openBackModal(); }));
-  /* 快选：10 分钟前 / 半小时前 / 1 小时前 —— 手机上点两下就补好了 */
+  const bdEl = document.getElementById("backDate");
+  const btEl = document.getElementById("backTime");
+  const updHint = () => syncLateNightHint("backDate", "backTime", "backLateHint");
+  if (bdEl) bdEl.addEventListener("change", updHint);
+  if (btEl) btEl.addEventListener("change", updHint);
+  document.querySelectorAll("[data-back-open]").forEach(btn => btn.addEventListener("click", () => { openBackModal(); }));
+  /* 快选：10 分钟前 / 半小时前 / 1 小时前 —— 只改弹窗里的输入，不提前污染全局状态 */
   modal.querySelectorAll("[data-back-ago]").forEach(btn => {
     btn.addEventListener("click", () => {
       const ts = Date.now() - Number(btn.dataset.backAgo) * 60000;
       document.getElementById("backDate").value = dayKey(ts);
-      backDay = dayKey(ts);
       const d = new Date(ts);
       document.getElementById("backTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      updHint();
     });
   });
   document.getElementById("backNowBtn").addEventListener("click", () => {
+    if (backAfterSave) {
+      const now = Date.now();
+      const d = new Date(now);
+      document.getElementById("backDate").value = dayKey(now);
+      document.getElementById("backTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
+      updHint();
+      return;
+    }
     backTs = null;
     backDay = null;
     backSyncTrigger();
@@ -4753,25 +4831,32 @@ function backBind() {
     closeBackModal();
     toast("已切回「现在」");
   });
-  document.getElementById("btnBackCancel").addEventListener("click", () => { backAfterSave = null; closeBackModal(); });
-  modal.addEventListener("click", (e) => { if (e.target === modal) { backAfterSave = null; closeBackModal(); } });
+  document.getElementById("btnBackCancel").addEventListener("click", closeBackModal);
+  modal.addEventListener("click", (e) => { if (e.target === modal) closeBackModal(); });
   document.getElementById("btnBackSave").addEventListener("click", () => {
     const dv = document.getElementById("backDate").value;
     const tv = document.getElementById("backTime").value;
     if (!dv || !tv) { toast("请选择日期和时间"); return; }
-    const ts = new Date(dv + "T" + tv + ":00").getTime();
+    const ts = dayTimeToTs(dv, tv);
     if (!isFinite(ts)) { toast("时间格式不正确"); return; }
-    if (ts > Date.now() + 5 * 60000) { toast("不能记到未来的时间"); return; }
+    if (ts > Date.now() + 5 * 60000) {
+      const hh = parseInt(String(tv).split(":")[0], 10);
+      toast(hh < DAY_START_HOUR
+        ? (fmtDayLabel(dv) + " 的凌晨 " + tv + " 还没到；若要记昨晚熬夜，日期请选前一天")
+        : "不能记到未来的时间");
+      return;
+    }
+    const fn = backAfterSave;
     closeBackModal();
     /* 历史页的补记行：只改这一行的时间，不动记录台的补记状态 */
-    if (backAfterSave) { const fn = backAfterSave; backAfterSave = null; fn(ts, dv); return; }
+    if (fn) { fn(ts, dv); return; }
     backTs = ts;
-    backDay = dv;   /* v19：用户点的日期就是归属日 */
+    backDay = dv;
     backSyncTrigger();
     backHintCheck();
     const todayK = dayKey(Date.now());
     if (dayKey(ts) === todayK) toast("补记时间 " + fmtTime(ts) + "，之后记的都会用这个时间往后排");
-    else toast("补记到 " + dayKey(ts) + " " + fmtTime(ts) + "，会归到那天的记录里", "改回现在", () => { backReset(); });
+    else toast("补记到 " + fmtDayLabel(dayKey(ts)) + " " + fmtTime(ts) + "，会归到那天的记录里", "改回现在", () => { backReset(); });
   });
 }
 
@@ -5059,7 +5144,22 @@ function buildHisSpanRow(sp, items) {
   const c = document.createElement("span");
   c.className = "cnt";
   c.textContent = n ? n + " 条" : "空";
-  row.append(ic, t, tm, d, c);
+  const ops = document.createElement("span");
+  ops.className = "his-ops";
+  const ed = document.createElement("button");
+  ed.type = "button";
+  ed.className = "tl-edit";
+  ed.setAttribute("aria-label", "编辑这个期间");
+  ed.innerHTML = editBtnSvg();
+  ed.addEventListener("click", (e) => { e.stopPropagation(); openEdit("span", sp.id); });
+  const de = document.createElement("button");
+  de.type = "button";
+  de.className = "tl-del";
+  de.setAttribute("aria-label", "删除这个期间");
+  de.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  de.addEventListener("click", (e) => { e.stopPropagation(); deleteSpan(sp.id); });
+  ops.append(ed, de);
+  row.append(ic, t, tm, d, c, ops);
   /* 长按/悬停看全名（窄屏名字可能被省略） */
   row.title = "期间：" + sp.title + " " + tm.textContent;
   return row;
@@ -5498,7 +5598,10 @@ function buildTodoRow(t, flashId) {
 
 function deleteRecord(id, rowEl) {
   const snapshot = state.records.find(r => r.id === id);
+  let finished = false;
   const done = () => {
+    if (finished) return;
+    finished = true;
     state.records = state.records.filter(r => r.id !== id);
     saveState();
     renderTimeline();
@@ -6511,6 +6614,7 @@ function toggleTodo(id) {
   const next = cur === "todo" ? "doing" : cur === "doing" ? "done" : "todo";
   t.status = next;
   t.done = next === "done"; /* done 与 status 同步，旧代码读 t.done 不受影响 */
+  t.updatedAt = Date.now();
   saveState();
   refreshRecordViews();
 }
@@ -6593,6 +6697,7 @@ function openSpanNew(title) {
   }
   if (toSpanBtn) toSpanBtn.hidden = true;
   if (delBtn) delBtn.hidden = true;
+  syncLateNightHint("editDate", "editTime", "editLateHint");
   editModal.hidden = false;
   growAllIn(editModal);
   setTimeout(() => et.focus(), 60);
@@ -6654,6 +6759,7 @@ function openEdit(kind, id) {
     document.getElementById("editText").maxLength = 80;
     setEditTimePair("editDate", "editTime", t.createdAt);
   }
+  syncLateNightHint("editDate", "editTime", "editLateHint");
   editModal.hidden = false;
   growAllIn(editModal);
   setTimeout(() => document.getElementById("editText").focus(), 60);
@@ -6664,11 +6770,16 @@ function closeEdit() {
   editCtx = null;
 }
 
+["editDate", "editTime"].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("change", () => syncLateNightHint("editDate", "editTime", "editLateHint"));
+});
+
 function readEditTime() {
   const dateVal = document.getElementById("editDate").value;
   const timeVal = document.getElementById("editTime").value;
   if (!dateVal || !timeVal) { toast("请选择日期和时间"); return null; }
-  const ts = new Date(dateVal + "T" + timeVal + ":00").getTime();
+  const ts = dayTimeToTs(dateVal, timeVal);
   if (!isFinite(ts)) { toast("时间格式不正确"); return null; }
   return ts;
 }
@@ -6678,17 +6789,17 @@ function readEditTimePair(dateId, timeId) {
   const dateVal = document.getElementById(dateId).value;
   const timeVal = document.getElementById(timeId).value;
   if (!dateVal || !timeVal) return null;
-  const ts = new Date(dateVal + "T" + timeVal + ":00").getTime();
+  const ts = dayTimeToTs(dateVal, timeVal);
   return isFinite(ts) ? ts : null;
 }
 
-/* v25.3：结束时间只要填了「几点」就算数 —— 日期没填就跟着开始那天走；
-   如果比开始还早，按跨零点算到第二天（22:00 → 01:00 这种夜里的期间） */
+/* v25.3 / v25.5：结束时间只要填了「几点」就算数 —— 走 4 点日界归属日换算；
+   若结束日期留空且仍早于开始时间（例如 22:00 → 次日 05:00），顺延一天 */
 function readEditEndTs(startTs) {
   const t = document.getElementById("editEndTime").value;
   if (!t) return null;
   const d = document.getElementById("editEndDate").value || document.getElementById("editDate").value || dayKey(startTs || Date.now());
-  let ts = new Date(d + "T" + t + ":00").getTime();
+  let ts = dayTimeToTs(d, t);
   if (!isFinite(ts)) return null;
   if (!document.getElementById("editEndDate").value && isFinite(startTs) && ts <= startTs) ts += 86400000;
   return ts;
@@ -6722,11 +6833,12 @@ document.getElementById("btnEditSave").addEventListener("click", () => {
       const wantDay = document.getElementById("editDate").value;
       if (isDayStr(wantDay) && wantDay !== dayKey(ts)) r.day = wantDay;
       else delete r.day;
+      r.updatedAt = Date.now();
     }
   } else if (editCtx.kind === "span-new") {
     const manualEnd = readEditEndTs(ts);
     if (manualEnd !== null && manualEnd <= ts) { toast("结束时间必须晚于开始时间"); return; }
-    const sp = { id: uid(), title: text.slice(0, 20), startTs: ts, endTs: manualEnd || 0 };
+    const sp = { id: uid(), title: text.slice(0, 20), startTs: ts, endTs: manualEnd || 0, updatedAt: Date.now() };
     state.spans.push(sp);
     if (noteInput && noteInput.value.trim() === text) resetTA(noteInput);
     if (isFinite(backTs) && backTs) { backTs = null; backSyncTrigger(); backHintCheck(); }
@@ -6758,10 +6870,11 @@ document.getElementById("btnEditSave").addEventListener("click", () => {
           sp.endTs = sp.startTs + Math.max(60000, sp.endTs - oldStart); /* 无记录：保持原时长顺延 */
         }
       }
+      sp.updatedAt = Date.now();
     }
   } else {
     const t = state.todos.find(x => x.id === editCtx.id);
-    if (t) { t.text = text; t.createdAt = ts; }
+    if (t) { t.text = text; t.createdAt = ts; t.updatedAt = Date.now(); }
   }
   saveState();
   closeEdit();
@@ -7136,6 +7249,7 @@ function assignSpanPlace(spanId, placeId) {
   const p = state.places.find(x => x.id === placeId);
   if (p) { sp.placeId = p.id; sp.noPlace = false; }
   else { sp.placeId = ""; sp.noPlace = true; }
+  sp.updatedAt = Date.now();
   saveState();
   closePick();
   renderTimeline();
@@ -7150,6 +7264,7 @@ function assignPlace(recId, placeId) {
   if (!r) return;
   r.placeId = placeId;
   r.noPlace = false;
+  r.updatedAt = Date.now();
   const p = state.places.find(x => x.id === placeId);
   saveState();
   closePick();
@@ -7163,6 +7278,7 @@ function setNoPlace(recId) {
   if (!r) return;
   r.placeId = "";
   r.noPlace = true;
+  r.updatedAt = Date.now();
   saveState();
   closePick();
   renderTimeline();
@@ -7388,7 +7504,7 @@ document.getElementById("btnCompSave").addEventListener("click", () => {
   };
   if (compEditId) {
     const c = state.comps.find(x => x.id === compEditId);
-    if (c) Object.assign(c, fields);
+    if (c) Object.assign(c, fields, { updatedAt: Date.now() });
     toast("已保存修改");
   } else {
     state.comps.push(Object.assign({ id: uid(), createdAt: Date.now() }, fields));
@@ -7666,14 +7782,33 @@ function renderHistory() {
   const toks = histToks();
   const searching = toks.length > 0;
   const all = allItems();
-  if (!all.length) {
+  const spanDayKey = (sp) => {
+    const kStart = dayKey(sp.startTs);
+    const kEnd = sp.endTs ? dayKey(sp.endTs) : "";
+    return (kStart !== kEnd && kEnd) ? kEnd : kStart;
+  };
+  const matchSpanToks = (sp) => {
+    const dk = spanDayKey(sp);
+    const pl = spanPlace(sp);
+    const titleLow = (String(sp.title || "") + (pl ? " " + pl.name : "")).toLowerCase();
+    return toks.every(t => {
+      if (isDateTok(t)) {
+        const n = t.replace(/[./]/g, "-");
+        return dk === n || dk.endsWith("-" + n) || dk.includes(n);
+      }
+      if (isTimeTok(t)) { const tt = t.length === 4 ? "0" + t : t; return fmtTime(sp.startTs) === tt || (sp.endTs && fmtTime(sp.endTs) === tt); }
+      return titleLow.includes(t);
+    });
+  };
+  if (!all.length && !state.spans.length) {
     countEl.textContent = "";
     listEl.appendChild(emptyState("还没有历史记录", "在记录台记下第一条日程"));
     return;
   }
 
   const items = searching ? all.filter(it => histMatch(it, toks)) : all;
-  if (!items.length) {
+  const matchedSpans = searching ? state.spans.filter(matchSpanToks) : state.spans;
+  if (!items.length && !matchedSpans.length) {
     countEl.textContent = "0 条命中";
     listEl.appendChild(emptyState("没有匹配的记录", "换个词试试，或搜 10-16 这样的日期"));
     return;
@@ -7682,7 +7817,8 @@ function renderHistory() {
   /* 日期分组：按「归属日」聚合后正序排。
      ★ v19：记录可带显式 day（凌晨 1 点钉在用户点的那一天），
        此时全局按 ts 排的顺序和日期顺序不再一致，顺序扫描会把同一天切成两段，
-       所以先 Map 聚合，再按日期键排序。 */
+       所以先 Map 聚合，再按日期键排序。
+     ★ v25.5：把期间所在日期也并入分组，空期间或补记期间也能在历史页看到并被搜到。 */
   const byDay = new Map();
   for (const it of items) {
     const k = itemDay(it);
@@ -7690,9 +7826,14 @@ function renderHistory() {
     if (!arr) { arr = []; byDay.set(k, arr); }
     arr.push(it);
   }
+  for (const sp of matchedSpans) {
+    const k = spanDayKey(sp);
+    if (!byDay.has(k)) byDay.set(k, []);
+  }
   const groups = [...byDay.keys()].sort().map(k => ({ key: k, items: byDay.get(k) }));
+  const hitCount = items.length + (searching ? matchedSpans.length : 0);
   countEl.textContent = searching
-    ? (items.length + " 条命中 · " + groups.length + " 天")
+    ? (hitCount + " 条命中 · " + groups.length + " 天")
     : (groups.length + " 天");
 
   /* 每条记录与「上一条记录」的时长差。
@@ -7960,16 +8101,15 @@ function renderHistory() {
     };
     refreshAddTime();
     addTime.addEventListener("click", () => {
-      /* 打开弹层前先把归属日钉成这一天，弹层里的日期框才会显示 11.1 而不是 10.31 */
-      backDay = g.key;
-      openBackModal(addAt.getTime());
-      /* 选完时间后写回这条补记行 */
-      backAfterSave = (ts, dv) => {
-        addAt = new Date(ts);
-        /* 用户若把日期改成别的日子，就跟着换成那天；默认仍是这一天 */
-        addForm.dataset.day = isDayStr(dv) ? dv : g.key;
-        refreshAddTime();
-      };
+      /* v25.5：通过局部回调与 day 参数打开弹层，绝不污染首页的全局 backTs / backDay */
+      openBackModal(addAt.getTime(), {
+        day: addForm.dataset.day || g.key,
+        onSave: (ts, dv) => {
+          addAt = new Date(ts);
+          addForm.dataset.day = isDayStr(dv) ? dv : g.key;
+          refreshAddTime();
+        }
+      });
     });
     const addInput = document.createElement("input");
     addInput.className = "pill-input";
@@ -8776,7 +8916,10 @@ qjDoBtn.addEventListener("click", qjDoImport);
 function deleteLedger(id, rowEl) {
   const snapshot = state.ledger.find(e => e.id === id);
   rowEl.classList.add("leaving");
+  let finished = false;
   const done = () => {
+    if (finished) return;
+    finished = true;
     state.ledger = state.ledger.filter(e => e.id !== id);
     saveState();
     renderLedger();
@@ -8863,7 +9006,7 @@ document.getElementById("btnLgEditSave").addEventListener("click", () => {
   if (!isFinite(amount) || amount <= 0) { toast("请输入有效金额"); lgEditAmount.focus(); return; }
   const dateVal = lgEditDate.value, timeVal = lgEditTime.value;
   if (!dateVal || !timeVal) { toast("请选择日期和时间"); return; }
-  const ts = new Date(dateVal + "T" + timeVal + ":00").getTime();
+  const ts = dayTimeToTs(dateVal, timeVal);
   if (!isFinite(ts)) { toast("时间格式不正确"); return; }
   const e = state.ledger.find(x => x.id === lgEditCtx.id);
   if (!e) { closeLedgerEdit(); return; }
@@ -8872,6 +9015,7 @@ document.getElementById("btnLgEditSave").addEventListener("click", () => {
   e.category = validCat(lgEditCtx.cat);
   e.note = lgEditNote.value.trim().slice(0, 30);
   e.ts = ts;
+  e.updatedAt = Date.now();
   saveState();
   renderLedger();
   closeLedgerEdit();
@@ -9255,17 +9399,27 @@ healthForm.addEventListener("submit", (e) => {
 
   if (healthEditId) {
     const h = state.health.find(x => x.id === healthEditId);
-    if (h) Object.assign(h, fields);
+    if (h) Object.assign(h, fields, { updatedAt: Date.now() });
     exitHealthEdit();
     toast("已更新");
   } else {
     const existed = findHealthByDate(date);
-    if (existed) { Object.assign(existed, fields); toast("已更新当天的记录"); }
-    else { state.health.push(Object.assign({ id: uid() }, fields)); toast("已记录"); }
+    if (existed) {
+      /* v25.5：非编辑态同日补录（比如首页已填睡眠，这里只补填心率）只更新填写的项，绝不把已填的睡眠清成 null */
+      if (fields.sleep !== null) existed.sleep = fields.sleep;
+      if (fields.nap !== null) existed.nap = fields.nap;
+      if (fields.hr !== null) existed.hr = fields.hr;
+      existed.updatedAt = Date.now();
+      toast("已更新当天的记录");
+    } else {
+      state.health.push(Object.assign({ id: uid(), updatedAt: Date.now() }, fields));
+      toast("已记录");
+    }
   }
   saveState();
   resetHealthForm();
   renderHealth();
+  if (typeof renderSleepQuick === "function") renderSleepQuick();
 });
 
 function deleteHealth(id) {
@@ -9274,11 +9428,13 @@ function deleteHealth(id) {
   state.health = state.health.filter(h => h.id !== id);
   saveState();
   renderHealth();
+  if (typeof renderSleepQuick === "function") renderSleepQuick();
   if (snapshot) {
     offerUndo(snapshot, (h) => {
       state.health.push(h);
       saveState();
       renderHealth();
+      if (typeof renderSleepQuick === "function") renderSleepQuick();
     }, "这条健康记录");
   }
 }
@@ -9350,8 +9506,9 @@ function sleepQuickSave(announce) {
     if (same) { sqPaint(h); return; }
     if (v.sleep !== null) h.sleep = v.sleep;
     if (v.nap !== null) h.nap = v.nap;
+    h.updatedAt = Date.now();
   } else {
-    state.health.push({ id: uid(), date: day, sleep: v.sleep, nap: v.nap, hr: null });
+    state.health.push({ id: uid(), date: day, sleep: v.sleep, nap: v.nap, hr: null, updatedAt: Date.now() });
   }
   saveState();
   sqPaint(findHealthByDate(day));
@@ -9677,10 +9834,12 @@ async function restoreBackup(index) {
                " 的备份覆盖当前数据。\n（当前数据会先自动存为一份新备份）\n确定继续？"))) return;
   try {
     const data = JSON.parse(item.json);
-    const keepSync = state.sync;
+    const keepSync = Object.assign({}, state.sync);
+    const keepMealPhotos = state.mealPhotos || {};
     /* 恢复前先把「当前」存一份，避免误操作不可逆 */
     writeBackup(state);
     Object.assign(state, normalizeState(data));
+    state.mealPhotos = keepMealPhotos; /* 自动备份不含本地照片，恢复时保留本机照片 */
     state.sync = normalizeSync(keepSync);
     saveState();
     rerenderAll();
@@ -9788,9 +9947,15 @@ fileImport.addEventListener("change", () => {
       if (!incoming || typeof incoming !== "object" || (!Array.isArray(incoming.words) && !Array.isArray(incoming.todos) && !Array.isArray(incoming.records) && !Array.isArray(incoming.ledger))) {
         throw new Error("bad shape");
       }
-      if (!(await askConfirm("导入将覆盖当前所有数据，确定继续吗？"))) { fileImport.value = ""; return; }
-      Object.assign(state, normalizeState(incoming));
-      state.sync = normalizeSync(state.sync); /* 保留本设备的连接信息 */
+      if (!(await askConfirm("导入将覆盖当前所有数据，确定继续吗？\n（当前数据会先自动存为一份本地备份）"))) { fileImport.value = ""; return; }
+      const keepSync = Object.assign({}, state.sync);
+      const keepMealPhotos = state.mealPhotos || {};
+      writeBackup(state);
+      const next = normalizeState(incoming);
+      Object.assign(state, next);
+      /* 导入文件若未携带照片，保留本机已有照片；始终保留本设备的云同步连接信息 */
+      if (!Object.keys(next.mealPhotos || {}).length && Object.keys(keepMealPhotos).length) state.mealPhotos = keepMealPhotos;
+      state.sync = normalizeSync(keepSync);
       saveState();
       rerenderAll();
       toast("导入成功");
@@ -9807,9 +9972,13 @@ fileImport.addEventListener("change", () => {
 function rerenderAll() {
   applySidebar();
   applyMovesToggle();
+  if (typeof applyWordsFold === "function") applyWordsFold();
+  if (typeof applyTheme === "function") applyTheme();
   renderWords();
   renderCats();
+  if (typeof renderSleepQuick === "function") renderSleepQuick();
   renderTimeline();
+  if (typeof renderSpanBar === "function") renderSpanBar();
   renderTodos();
   renderLedger();
   renderComps();
@@ -9828,7 +9997,7 @@ function rerenderAll() {
 const CLOUD = {
   api: "https://api.jsonbin.io/v3/b",
   dirBinId: "6ad1aed5ffd5d160536fc200", /* 目录 bin：{v,dir:{code:binId},pool:[binId...]} */
-  pollMs: 12000,                       /* 轮询拉取间隔（12 秒，拉取只是读，开销很小） */
+  pollMs: 60000,                       /* v25.5：60 秒轮询（原 12 秒每小时烧 600+ 次读请求导致 403） */
   pushDebounceMs: 1500,                /* 本地改动后延迟推送（合并高频写） */
   timeoutMs: 15000,
 };
@@ -9869,6 +10038,9 @@ function slimRecord(r) {
   if (r.noPlace) o.noPlace = 1;
   if (r.spanId) o.spanId = r.spanId;
   if (r.day) o.day = r.day;   /* v19：显式归属日 */
+  /* v25.5：补回记录自己的起止时间与修改戳，防止跨设备丢失 */
+  if (typeof r.toTs === "number" && r.toTs > o.ts) { o.fromTs = o.ts; o.toTs = r.toTs; }
+  if (Number(r.updatedAt) > 0) o.updatedAt = Math.floor(Number(r.updatedAt));
   return o;
 }
 function slimSpan(sp) {
@@ -9876,6 +10048,7 @@ function slimSpan(sp) {
   if (sp.endTs) o.endTs = sp.endTs;
   if (sp.placeId) o.placeId = sp.placeId;
   if (sp.noPlace) o.noPlace = 1;
+  if (Number(sp.updatedAt) > 0) o.updatedAt = Math.floor(Number(sp.updatedAt));
   return o;
 }
 
@@ -9990,12 +10163,18 @@ const SYNC_KEYS  = ["words", "places", "ledgerCats", "sentWarn", "sentGood", "lg
 /* 单条记录的「版本戳」：删除/修改都靠它判断新旧 */
 function itemStamp(kind, it) {
   if (!it || typeof it !== "object") return 0;
-  if (kind === "records") return Number(it.ts) || 0;
-  if (kind === "spans")   return Math.max(Number(it.startTs) || 0, Number(it.endTs) || 0);
-  if (kind === "todos")   return (Number(it.createdAt) || 0) + (it.status === "done" ? 1 : it.status === "doing" ? 2 : 0);
-  if (kind === "ledger")  return Number(it.ts) || 0;
-  if (kind === "comps")   return Number(it.createdAt) || 0;
-  if (kind === "health")  return Number(it.hr) || 0;
+  if (kind === "records") return Math.max(Number(it.ts) || 0, Number(it.updatedAt) || 0);
+  if (kind === "spans")   return Math.max(Number(it.startTs) || 0, Number(it.endTs) || 0, Number(it.updatedAt) || 0);
+  /* v25.5：优先按 updatedAt；兼容无 updatedAt 的老数据（done > doing > todo，修复完成被进行中覆盖） */
+  if (kind === "todos")   return Math.max(Number(it.createdAt) || 0, Number(it.updatedAt) || 0) + (it.status === "done" ? 2 : it.status === "doing" ? 1 : 0);
+  if (kind === "ledger")  return Math.max(Number(it.ts) || 0, Number(it.updatedAt) || 0);
+  if (kind === "comps")   return Math.max(Number(it.createdAt) || 0, Number(it.updatedAt) || 0);
+  /* v25.5：修复健康数据按心率比大小的 bug —— 改用 updatedAt，老数据按日期+已填项数 */
+  if (kind === "health") {
+    if (Number(it.updatedAt) > 0) return Number(it.updatedAt);
+    const base = validDate(it.date) ? new Date(it.date + "T12:00:00").getTime() : 0;
+    return base + (it.sleep ? 1 : 0) + (it.nap ? 1 : 0) + (it.hr ? 1 : 0);
+  }
   /* 备忘录：改过就按修改时间算，没改过按创建时间 */
   if (kind === "memos")   return Math.max(Number(it.createdAt) || 0, Number(it.updatedAt) || 0);
   /* v24 食堂：菜品改过（换食堂）按更新时间算 */
@@ -10075,6 +10254,25 @@ function mergeData(base, local, remote, pushSide) {
       const bv = B && B.id ? (order.has(B.id) ? order.get(B.id) : 1e9) : 1e9;
       return av - bv;
     });
+    /* v25.5：健康数据按日期唯一，若两台设备同日各自创建不同 id，合并为一条并补全非空项 */
+    if (kind === "health" && list.length > 1) {
+      const byDate = new Map();
+      const deduped = [];
+      list.forEach(h => {
+        const dk = validDate(h && h.date);
+        if (!dk) return;
+        const prev = byDate.get(dk);
+        if (!prev) { byDate.set(dk, Object.assign({}, h)); deduped.push(byDate.get(dk)); return; }
+        const newer = itemStamp("health", h) > itemStamp("health", prev) ? h : prev;
+        const older = newer === h ? prev : h;
+        prev.sleep = newer.sleep != null ? newer.sleep : older.sleep;
+        prev.nap = newer.nap != null ? newer.nap : older.nap;
+        prev.hr = newer.hr != null ? newer.hr : older.hr;
+        prev.updatedAt = Math.max(Number(prev.updatedAt) || 0, Number(h.updatedAt) || 0) || undefined;
+      });
+      out[kind] = deduped;
+      return;
+    }
     out[kind] = list;
   });
 
@@ -10119,25 +10317,27 @@ async function pushToCloud(opts) {
     const remoteAt = Number(latest && latest.updatedAt) || 0;
     const remoteData = (latest && latest.data) || {};
 
-    /* ★ 分片保护：云端登记了分片，但这次只读到主 bin（比如刚启动、清单还没同步下来），
-       绝不能拿主 bin 当完整数据去覆盖 —— 那样会把分片里的记录整片冲掉。
-       这里先从目录补齐清单，再逐片读取，拼成完整 remoteData 后再合并。 */
+    /* ★ v25.5 分片保护：只要远端不是单块全量（_all !== true），无论本机是否已缓存 shards，
+       都必须把所有分片拼全后再合并，防止把另一台设备写进后续分片的新记录冲掉。 */
     try {
-      if (!state.sync.shards || state.sync.shards.length < 2) {
+      let plan = (Array.isArray(state.sync.shards) && state.sync.shards.length > 1) ? state.sync.shards : null;
+      if (!plan && remoteData._all !== true) {
         const dir = await dirRead();
-        if (dir.shards && dir.shards[state.sync.code] && dir.shards[state.sync.code].length > 1) {
-          const plan = dir.shards[state.sync.code];
-          const all = []; const seenIds = new Set();
-          for (let i = 0; i < plan.length; i++) {
-            const part = i === 0 ? latest : await cloudGetBin(plan[i].binId).catch(() => null);
-            if (!part) continue;
-            const rs = ((part.data || {}).records) || [];
-            rs.forEach(r => { if (r && r.id && !seenIds.has(r.id)) { seenIds.add(r.id); all.push(r); } });
-          }
-          if (all.length > (((remoteData || {}).records) || []).length) {
-            remoteData.records = all;
-            state.sync.shards = plan;
-          }
+        if (dir.shards && Array.isArray(dir.shards[state.sync.code]) && dir.shards[state.sync.code].length > 1) {
+          plan = dir.shards[state.sync.code];
+        }
+      }
+      if (plan && plan.length > 1 && remoteData._all !== true) {
+        const all = []; const seenIds = new Set();
+        for (let i = 0; i < plan.length; i++) {
+          const part = i === 0 ? latest : await cloudGetBin(plan[i].binId).catch(() => null);
+          if (!part) continue;
+          const rs = ((part.data || {}).records) || [];
+          rs.forEach(r => { if (r && r.id && !seenIds.has(r.id)) { seenIds.add(r.id); all.push(r); } });
+        }
+        if (all.length) {
+          remoteData.records = all;
+          state.sync.shards = plan;
         }
       }
     } catch (_) {}
@@ -10157,21 +10357,27 @@ async function pushToCloud(opts) {
     /* ---- 体积守卫：超限就自动分段，别让用户一直撞 403 还不知道原因 ---- */
     const SHARD_AT = 92 * 1024;          /* 触发分段的阈值（100KB 留 8KB 余量） */
     const SHARD_MAX = 90 * 1024;         /* 每片的目标上限 */
-    const bizBytes = payloadBytes(merged.data);
+    let cloudData = merged.data;
+    /* v25.5：如果比赛海报撑爆了非 records 底座（>90KB），云端载荷自动剥离海报图避免同步彻底卡死 */
+    const shellCheck = Object.assign({}, cloudData, { records: [] });
+    if (payloadBytes(shellCheck) > SHARD_MAX && Array.isArray(cloudData.comps) && cloudData.comps.some(c => c && c.poster)) {
+      cloudData = Object.assign({}, cloudData, { comps: cloudData.comps.map(c => Object.assign({}, c, { poster: "" })) });
+    }
+    const bizBytes = payloadBytes(cloudData);
     let payload;
 
     if (bizBytes > SHARD_AT) {
-      /* ★ 按字节自适应切片（不是按条数对半切 —— 对半切会让每片仍超 100KB）：
-         逐条累加，一片装到 SHARD_MAX 就开下一片。老记录在前，顺序稳定。 */
-      const recs = merged.data.records || [];
-      const shell = Object.assign({}, merged.data, { records: [] });
-      const overhead = payloadBytes(shell);
+      /* ★ 按字节自适应切片：主片装 shell + 第 1 段 records；后续分片只存 records（不再重复拷贝大字段） */
+      const recs = cloudData.records || [];
+      const shell = Object.assign({}, cloudData, { records: [] });
+      const mainOverhead = payloadBytes(shell) + 64;
+      const shardOverhead = 128;
 
       const chunks = [];
-      let cur = [], curBytes = overhead;
+      let cur = [], curBytes = mainOverhead;
       for (const r of recs) {
         const rb = payloadBytes([r]) - 2;      /* 单条字节数（减掉数组方括号） */
-        if (cur.length && curBytes + rb > SHARD_MAX) { chunks.push(cur); cur = []; curBytes = overhead; }
+        if (cur.length && curBytes + rb > SHARD_MAX) { chunks.push(cur); cur = []; curBytes = shardOverhead; }
         cur.push(r); curBytes += rb;
       }
       if (cur.length) chunks.push(cur);
@@ -10189,17 +10395,16 @@ async function pushToCloud(opts) {
       }
       const bins = [state.sync.binId].concat(state.sync.shardBins.slice(0, need));
 
-      /* ★ 先写后面的分片，最后写主 bin。顺序很重要：
-         万一中途失败，主 bin 还是完整的旧数据，不会出现「读到半份」。 */
+      /* ★ 先写后面的分片，最后写主 bin。后续分片只存 records，体积小且读端本就只取 records。 */
       for (let i = chunks.length - 1; i >= 1; i--) {
         await cloudPutBin(bins[i], {
           app: "daily-workbench", schema: 2, updatedAt: Date.now(),
-          data: Object.assign({}, merged.data, { records: chunks[i] }),
+          data: { records: chunks[i] },
         });
       }
       payload = {
         app: "daily-workbench", schema: 2, updatedAt: Date.now(),
-        data: Object.assign({}, merged.data, { records: chunks[0], _all: false }),
+        data: Object.assign({}, cloudData, { records: chunks[0], _all: false }),
       };
       await cloudPutBin(state.sync.binId, payload);
 
@@ -10219,24 +10424,20 @@ async function pushToCloud(opts) {
       } catch (_) {}
       if (!opts.silent) toast("数据较多，已自动分成 " + chunks.length + " 块存储（不影响使用）");
     } else {
-      /* ★ v20：给主 bin 打「我已含全部记录」的显式标记。
-         否则「主 bin 是全量但目录计划过期」与「主 bin 只是第 1 片」从数据上无法区分，
-         删掉的记录会被旧分片拼回来。 */
-      payload = { app: "daily-workbench", schema: 2, updatedAt: Date.now(), data: Object.assign({}, merged.data, { _all: true }) };
+      /* ★ v20：给主 bin 打「我已含全部记录」的显式标记。 */
+      payload = { app: "daily-workbench", schema: 2, updatedAt: Date.now(), data: Object.assign({}, cloudData, { _all: true }) };
       await cloudPutBin(state.sync.binId, payload);
 
-      /* 之前分过片、现在瘦身回一块能装下 → 清掉多余分片。
-         ★ v20：本地可能根本没有 shards 记录（新装 App、或导入的备份里没有），
-           但目录里还留着旧计划，旧分片里仍是老数据。不清理的话，
-           下次 pull 会把「主 bin 已删除」的旧记录拼回来（删掉的记录复活）。
-           所以这里不能只看 state.sync.shards，必须无条件问一次目录。 */
+      /* v25.5：仅当本机或远端之前确实分过片时才读目录清理旧分片，避免每次普通推送白白多耗一次 dirRead 额度 */
       let plan0 = (state.sync.shards && state.sync.shards.length > 1) ? state.sync.shards : null;
       let dirCached = null;
-      try {
-        dirCached = await dirRead();
-        const dp = dirCached.shards && dirCached.shards[state.sync.code];
-        if (Array.isArray(dp) && dp.length > 1) plan0 = dp;
-      } catch (_) {}
+      if (plan0 || remoteData._all === false) {
+        try {
+          dirCached = await dirRead();
+          const dp = dirCached.shards && dirCached.shards[state.sync.code];
+          if (Array.isArray(dp) && dp.length > 1) plan0 = dp;
+        } catch (_) {}
+      }
       if (plan0 && plan0.length > 1) {
         const freed = [];
         for (let i = 1; i < plan0.length; i++) {
@@ -10254,7 +10455,6 @@ async function pushToCloud(opts) {
           const d3 = dirCached || await dirRead();
           d3.shards = d3.shards || {};
           delete d3.shards[state.sync.code];
-          /* 清空的存储位退回池子，别白白占着（免费档位子很紧） */
           if (freed.length) d3.pool = (d3.pool || []).concat(freed);
           await dirWrite(d3);
         } catch (_) {}
@@ -10262,16 +10462,12 @@ async function pushToCloud(opts) {
     }
 
     if (merged.added || merged.removed) {
-      /* 本机数据比云端少了东西（别处新增），同步补进来，界面立刻可见。
-         ★ v17 关键修复：normalizeState() 返回的对象里没有 sync 字段，
-           Object.assign 会把 state.sync 直接覆盖成 undefined / 空对象；
-           之前这里取的 keepSync 是个浅拷贝没问题，但 normalizeSync 在
-           sync 为 undefined 时会退回「未连接」默认值 —— 于是推送一次之后
-           连接就悄悄断了。下面显式兜住 enabled / code / binId，永远不丢连接。 */
       const keepSync = Object.assign({}, state.sync);
       const keepUi = state.ui;
+      const keepMealPhotos = state.mealPhotos || {};
       Object.assign(state, normalizeState(merged.data));
       state.ui = keepUi;                 /* UI 偏好始终用本机的 */
+      state.mealPhotos = keepMealPhotos; /* v25.5：保留本机食堂照片，绝不被云端同步清空 */
       state.sync = normalizeSync(Object.assign({}, keepSync, {
         enabled: !!(keepSync && keepSync.enabled),
         code: (keepSync && keepSync.code) || "",
@@ -10312,25 +10508,24 @@ async function pullFromCloud(opts) {
   cloudBusy = true;
   setCloudBusy(true);
   try {
-    /* 先问目录：这个共享码是不是分了片（多设备场景下以目录为准） */
-    let shards = state.sync.shards || null;
-    try {
-      const dir = await dirRead();
-      if (dir.shards && dir.shards[state.sync.code]) {
-        shards = dir.shards[state.sync.code];
-        state.sync.shards = shards;
-      }
-    } catch (_) {}
-
+    /* v25.5：先只读主 bin（1 次请求），只有主 bin 标明未含全量（_all !== true）时才查目录拉分片，
+       日常拉取请求数减半，避免 JSONBin 免费额度过早耗尽。 */
     const cloud = await cloudGetBin(state.sync.binId);
     const remoteAt = Number(cloud && cloud.updatedAt) || 0;
-
-    /* ---- 分片合并：把主 bin 与所有分片的 records 拼成完整一份 ----
-       ★ v20：先判断主 bin 是不是已经装了全部（mainN >= 计划总数）。
-         如果是，就不能再拼接分片 —— 分片里可能还留着「主 bin 已删除」的旧记录，
-         拼回去会让删掉的记录复活。 */
     const mainN = (((cloud || {}).data || {}).records || []).length;
     const mainFull = !!(cloud && cloud.data && cloud.data._all === true);
+
+    let shards = state.sync.shards || null;
+    if (!mainFull && (opts.manual || !Array.isArray(shards) || shards.length < 2)) {
+      try {
+        const dir = await dirRead();
+        if (dir.shards && dir.shards[state.sync.code]) {
+          shards = dir.shards[state.sync.code];
+          state.sync.shards = shards;
+        }
+      } catch (_) {}
+    }
+
     const planTotal = (Array.isArray(shards) && shards.length) ? (Number(shards[shards.length - 1].to) || 0) : 0;
     const needShards = Array.isArray(shards) && shards.length > 1 && !mainFull && mainN < planTotal;
     if (!needShards && Array.isArray(shards) && shards.length > 1) {
@@ -10401,8 +10596,10 @@ async function pullFromCloud(opts) {
 
     /* 有变化：应用合并结果，并更新基线 */
     const uiKeep = state.ui;
+    const keepMealPhotos = state.mealPhotos || {};
     Object.assign(state, normalizeState(merged.data));
     state.ui = uiKeep;                 /* UI 偏好始终用本机的 */
+    state.mealPhotos = keepMealPhotos; /* v25.5：保留本机食堂照片 */
     state.sync = normalizeSync(Object.assign({}, keepSync));
     state.sync.lastRemoteAt = remoteAt;
     state.sync.lastSyncAt = Date.now();
@@ -10433,7 +10630,9 @@ async function pullFromCloud(opts) {
 function applyCloudData(data, remoteAt) {
   try { localStorage.setItem(STORAGE_KEY + ".pre-join", JSON.stringify(state)); } catch (_) {}
   const keep = Object.assign({}, state.sync);
+  const keepMealPhotos = state.mealPhotos || {};
   Object.assign(state, normalizeState(data));
+  state.mealPhotos = keepMealPhotos;
   state.sync = normalizeSync(keep);
   state.sync.lastRemoteAt = remoteAt || Date.now();
   state.sync.lastSyncAt = Date.now();
@@ -10463,27 +10662,21 @@ function startPolling() {
 function stopPolling() {
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
 }
+let lastAutoPullAt = 0;
+function pullOnWake() {
+  if (!state.sync || !state.sync.enabled) return;
+  const now = Date.now();
+  /* v25.5：visibilitychange + focus 往往同时触发，8 秒冷却避免双倍消耗额度 */
+  if (now - lastAutoPullAt < 8000) return;
+  lastAutoPullAt = now;
+  pullFromCloud({ silent: true });
+}
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.sync && state.sync.enabled) {
-    pullFromCloud({ silent: true });
-  }
+  if (document.visibilityState === "visible") pullOnWake();
 });
 /* 手机熄屏 / 切后台会掐掉定时器；网络恢复或回到前台时补一次，避免"看着没同步" */
-window.addEventListener("online", () => {
-  if (state.sync && state.sync.enabled) pullFromCloud({ silent: true });
-});
-window.addEventListener("focus", () => {
-  if (state.sync && state.sync.enabled) pullFromCloud({ silent: true });
-});
-/* 关页前尽力把未推送改动送出去 */
-window.addEventListener("beforeunload", () => {
-  if (state.sync && state.sync.enabled && state.sync.dirty) {
-    try {
-      const blob = new Blob([JSON.stringify(buildPayload())], { type: "application/json" });
-      navigator.sendBeacon && navigator.sendBeacon(CLOUD.api + "/" + state.sync.binId, blob);
-    } catch (_) {}
-  }
-});
+window.addEventListener("online", pullOnWake);
+window.addEventListener("focus", pullOnWake);
 
 /* 同步完成的视觉反馈：徽标亮一下 + 弹层里的"上次同步"文字即时刷新 */
 let flashTimer = null;
@@ -10709,9 +10902,11 @@ async function joinCloud(rawCode) {
            并被 catch 吞掉 → 表面「加入了」实际没连上。必须先把 sync 快照出来。 */
       const merged = mergeData(state.sync.base, state, data, false);
       const uiKeep = state.ui;
+      const keepMealPhotos = state.mealPhotos || {};
       const syncKeep = Object.assign({}, state.sync);
       Object.assign(state, normalizeState(merged.data));
       state.ui = uiKeep;
+      state.mealPhotos = keepMealPhotos;
       state.sync = normalizeSync(syncKeep);
       state.sync.base = stampMap(merged.data);
       state.sync.lastSyncAt = Date.now();
@@ -10720,12 +10915,10 @@ async function joinCloud(rawCode) {
       rerenderAll();
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    /* ★ v17：加入成功后立刻「回读一次」确认真的连上了。
-       之前如果后台报错被 catch 吞掉，界面照样显示"已加入"，用户以为同步好了其实没连上。
-       现在：读不到 / 读出来不是这个共享组 → 明确告诉用户失败原因。 */
+    /* ★ v17：加入成功后立刻「回读一次」确认真的连上了。 */
     try {
       const check = await cloudGetBin(binId);
-      const n2 = ((check && check.records) || []).length;
+      const n2 = (((check && check.data) || {}).records || []).length;
       state.sync.lastSyncAt = Date.now();
       state.sync.lastRemoteAt = Number(check && check.updatedAt) || 0;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -11366,8 +11559,15 @@ window.addEventListener("resize", () => {
    PWA：注册 service worker（file:// 或托管环境不支持时静默跳过）
    ============================================================ */
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return;
+    toast("已更新到新版本", "刷新", () => location.reload());
+  });
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.register("sw.js").then(reg => {
+      if (reg && reg.update) reg.update().catch(() => {});
+    }).catch(() => {});
   });
 }
 
@@ -11431,7 +11631,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.4 · 2026-12-04");
+    add("版本", "v25.5 · 2026-12-12");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
