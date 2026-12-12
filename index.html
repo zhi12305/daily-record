@@ -197,7 +197,7 @@ a { color: inherit; text-decoration: none; }
   background: var(--surface);
   border-right: 1px solid var(--line-soft);
   transition: width 240ms var(--ease), padding 240ms var(--ease);
-  z-index: 40;
+  z-index: 48;
 }
 .sidebar.collapsed { width: var(--side-w-collapsed); padding: 22px 12px 18px; }
 
@@ -380,12 +380,13 @@ a { color: inherit; text-decoration: none; }
   padding: 24px 24px 20px;
 }
 
-/* ---------- 模块一：高频词按钮排（紧凑网格 + 限高内部滚动） ---------- */
+/* ---------- 模块一：高频词按钮排（自适应流式胶囊，词名不截断，固定顺序不跳位） ---------- */
 .word-row {
   --wr-h: 232px;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  align-content: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
   gap: 7px;
   margin-bottom: 14px;
   /* 词再多也不把整页撑长：最高约 5 行，多出来的在框内上下滑 */
@@ -410,8 +411,8 @@ a { color: inherit; text-decoration: none; }
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  min-width: 0;
-  padding: 7px 10px;
+  max-width: 100%;
+  padding: 7px 12px;
   border-radius: var(--radius-pill);
   font-size: 13.5px;
   letter-spacing: .02em;
@@ -427,16 +428,23 @@ a { color: inherit; text-decoration: none; }
 }
 .word-btn:hover { transform: translateY(-1.5px); }
 .word-btn:active { transform: scale(.94); }
-/* 词名过长省略，不撑破格子 */
-.word-btn .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.word-btn .lb { white-space: nowrap; }
 /* 今天用过的：字重加一点，一眼找到 */
 .word-btn.hot { font-weight: 600; }
 @media (max-width: 560px) {
-  .word-row { --wr-h: 34vh; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
-  .word-btn { padding: 7px 9px; font-size: 13px; }
+  .word-row { --wr-h: 34vh; gap: 6px; }
+  .word-btn { padding: 7px 11px; font-size: 13px; }
 }
-/* 「管理 / 组合」跟着词表一起滚，但固定在最后，滚到底才出现 */
-.word-row .word-btn.manage { grid-column: auto; }
+.mg-move {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  color: var(--text-3);
+  font-size: 13px;
+  flex: none;
+}
+.mg-move:hover { color: var(--text); background: var(--surface-soft); }
+.mg-move:disabled { opacity: .25; pointer-events: none; }
 
 .word-btn .dot {
   width: 7px; height: 7px;
@@ -1425,12 +1433,21 @@ textarea.ta-auto {
   /* 期间头部的操作按钮 */
   .span-head .tl-edit, .span-head .tl-del { width: 38px !important; height: 38px !important; }
   .span-head { padding: 4px 6px 4px 10px; }
+  /* 待办页 / 记账页编辑与删除按钮同样放大到 38px，避免 26px 误触 */
+  .todo-edit, .todo-del, .lg-edit, .lg-del {
+    width: 38px !important; height: 38px !important;
+    opacity: .7 !important;
+  }
+  .todo-del, .lg-del { opacity: .45 !important; }
+  .todo-edit svg, .todo-del svg, .lg-edit svg, .lg-del svg { width: 15px !important; height: 15px !important; }
+  .rv-chip button { width: 26px; height: 26px; font-size: 15px; }
   /* 管理弹层里的删除 */
   .mg-del, .pl-item .mg-del { width: 40px !important; height: 40px !important; }
   .mg-del svg, .pl-item .mg-del svg { width: 15px !important; height: 15px !important; }
   /* 顶部小圆按钮 */
   .fold-btn { width: 34px; height: 34px; }
-  .side-toggle { width: 40px; height: 40px; }
+  /* 手机抽屉隐藏桌面收缩按钮 <，避免把抽屉缩成窄条 */
+  .side-toggle { display: none !important; }
   /* 历史每日的展开行 */
   .his-head { padding-top: 14px; padding-bottom: 14px; }
   /* 待办勾选框 */
@@ -2320,10 +2337,13 @@ textarea.ta-auto {
   font-size: 11.5px;
   color: var(--accent-deep);
   background: var(--accent-soft);
-  padding: 3px 10px;
+  padding: 4px 10px;
   border-radius: var(--radius-pill);
   letter-spacing: .05em;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), transform 120ms var(--ease);
 }
+.local-badge:active { transform: scale(.94); }
 .local-badge svg { width: 11px; height: 11px; }
 /* 同步完成时徽标轻闪一下，给一个"确实同步过了"的视觉确认 */
 .local-badge.stale { color: var(--sent-amber); }
@@ -2357,10 +2377,11 @@ textarea.ta-auto {
   background: var(--scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
-  z-index: 39;
+  z-index: 46;
   animation: fade-in 180ms var(--ease);
 }
 .side-backdrop[hidden] { display: none; }
+body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
@@ -2577,11 +2598,82 @@ textarea.ta-auto {
 
 
 /* ============================================================
-   v22-1：记录台「今日睡眠」快捷卡
-   —— 睡眠是每天最容易忘的一项，放记录台最上面，打开就看见。
-      午睡单独一行，可不填；不并入睡眠时长（睡 7h + 午睡 30min
-      不等于睡了 7.5h）。
+   v25.6：记录台「今日睡眠」单行摘要条 + 每日起床打卡弹窗 + 往日未完待办条
    ============================================================ */
+.sleep-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+  font-size: 13px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.sleep-bar:hover { border-color: var(--line); background: var(--surface-softer); }
+.sleep-bar.done { color: var(--text); }
+.sleep-bar .sb-ico { width: 15px; height: 15px; flex: none; color: var(--accent-deep); }
+.sleep-bar .sb-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sleep-bar .sb-act { flex: none; font-size: 12px; font-weight: 600; color: var(--accent-deep); }
+
+.sleep-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+.sleep-preset {
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.sleep-preset.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+.sleep-modal-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.sleep-modal-row .lbl { min-width: 44px; font-size: 13px; color: var(--text-2); }
+.sleep-modal-switch { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-2); margin: 8px 0 4px; }
+.sleep-modal-switch input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+.carry-todos {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+}
+.carry-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
+.carry-head button { font-size: 12px; color: var(--accent-deep); }
+.carry-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13.5px; }
+.carry-item .ct-txt { flex: 1; min-width: 0; word-break: break-word; }
+.carry-item .ct-day { font-size: 11px; color: var(--text-3); flex: none; }
+
+.lg-prompt-cfg {
+  margin: 12px 0 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+  font-size: 13px;
+}
+.lg-prompt-cfg > summary { cursor: pointer; color: var(--text-2); font-weight: 550; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.lg-prompt-cfg > summary::-webkit-details-marker { display: none; }
+.lg-prompt-cfg[open] > summary { margin-bottom: 10px; }
+
+.his-memo {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 7px 6px; border-radius: var(--radius-sm);
+  font-size: 13.5px; line-height: 1.55; cursor: pointer;
+}
+.his-memo:hover { background: var(--surface-soft); }
+.his-memo .t { font-size: 12px; color: var(--text-3); flex: none; font-variant-numeric: tabular-nums; }
+.his-memo .w { flex: 1; min-width: 0; word-break: break-word; }
+.his-memo .tag { font-size: 10.5px; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-deep); flex: none; }
+
+.ti-pill[role="button"] { cursor: pointer; }
+.ti-pill.st-doing { background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+.ti-pill.st-done { opacity: .65; }
 .sleep-quick {
   display: flex;
   flex-direction: column;
@@ -2727,7 +2819,8 @@ textarea.ta-auto {
   .to-top { width: 30px; height: 30px; padding: 0; justify-content: center; gap: 0; }
   .to-top span { display: none; }
   .to-top svg { width: 15px; height: 15px; }
-  .fab-stack { gap: 2px; }
+  /* v25.6：加大按钮间距到 8px 减少上下误触，同时宽度保持 30px 不压内容区 */
+  .fab-stack { gap: 8px; }
 }
 @media (max-width: 560px) {
   .sq-title { font-size: 17.5px; }
@@ -2899,7 +2992,7 @@ textarea.ta-auto {
       <!-- v25.3：翻页 / 到最新 / 回首页 搬到屏幕右侧悬浮（不再占顶栏） -->
       <div class="top-right">
         <span class="top-clock" id="topClock"></span>
-        <span class="local-badge" id="localBadge" title="所有数据仅存储在此设备的浏览器中，不上传服务器">
+        <span class="local-badge" id="localBadge" role="button" tabindex="0" title="点击打开云同步设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
           <span class="label">仅本地</span>
         </span>
@@ -2935,27 +3028,12 @@ textarea.ta-auto {
         </div>
       </header>
       <div class="card">
-        <!-- v22：今日睡眠（首行大字，填完自动并进健康数据当天那条） -->
-        <form class="sleep-quick" id="sleepQuick" autocomplete="off" aria-label="今日睡眠快捷记录">
-          <div class="sq-row">
-            <label class="sq-title" for="sqSleepH">今日睡眠</label>
-            <div class="sq-inputs">
-              <input class="sq-num" id="sqSleepH" type="number" min="0" max="24" step="1" inputmode="numeric" placeholder="" aria-label="睡眠几小时">
-              <span class="sq-u">小时</span>
-              <input class="sq-num" id="sqSleepM" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="" aria-label="睡眠几分钟">
-              <span class="sq-u">分</span>
-            </div>
-            <span class="sq-state" id="sqState" aria-live="polite"></span>
-          </div>
-          <div class="sq-row sub">
-            <label class="sq-title-sm" for="sqNap">午睡</label>
-            <div class="sq-inputs">
-              <input class="sq-num" id="sqNap" type="number" min="0" max="720" step="1" inputmode="numeric" placeholder="" aria-label="午睡几分钟">
-              <span class="sq-u">分钟</span>
-              <span class="sq-tip">没午睡就留空</span>
-            </div>
-          </div>
-        </form>
+        <!-- v25.6：今日睡眠单行摘要条（每天醒来首次打开先弹窗问睡眠，平时收成一行省空间，点此随时补/改/清） -->
+        <button type="button" class="sleep-bar" id="sleepBar" aria-label="记录或修改今日睡眠">
+          <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+          <span class="sb-text" id="sleepBarText">今日睡眠：还没记</span>
+          <span class="sb-act" id="sleepBarAct">现在记</span>
+        </button>
         <div class="word-row" id="wordRow"></div>
         <div class="combo-bar" id="comboBar" hidden>
           <div class="combo-chips" id="comboChips"></div>
@@ -2987,8 +3065,10 @@ textarea.ta-auto {
           <textarea id="todoInlineInput" class="pill-input ta-auto ta-enter" rows="1" placeholder="添加当天待办，点 + 保存" maxlength="60"></textarea>
           <button type="submit" class="add-btn ti-add" aria-label="保存待办">+</button>
         </form>
+        <div class="carry-todos" id="carryTodos" hidden></div>
         <div class="timeline" id="timeline"></div>
-        <form class="note-add has-clock" id="noteFormBottom" autocomplete="off">
+        <!-- v25.6：当天时间线已改为「最新在上」，顶部输入框紧挨最新记录，底部重复框默认收起 -->
+        <form class="note-add has-clock" id="noteFormBottom" autocomplete="off" hidden>
           <div class="na-main">
             <textarea id="noteInputBottom" class="pill-input ta-auto ta-enter" rows="1" placeholder="继续记录…" data-ph="继续记录…" maxlength="100"></textarea>
             <button type="submit" class="add-btn" aria-label="保存文字记录">+</button>
@@ -3061,6 +3141,19 @@ textarea.ta-auto {
           <span class="lg-qj-hint">钱迹里记过的账，导进来对一遍</span>
         </div>
 
+        <!-- v25.6：记账提醒开关与触发词从「复盘」搬回「记账」页，用折叠区不占首屏 -->
+        <details class="lg-prompt-cfg" id="lgPromptCfg">
+          <summary><span>记账弹窗提醒设置</span><span class="count" id="lgPromptCfgState"></span></summary>
+          <div class="rv-wordrow" style="margin-bottom:0;">
+            <label class="rv-switch"><input type="checkbox" id="lgPromptOn"><span>记录台出现触发词时，弹出记账确认</span></label>
+            <div class="rv-chips" id="lgPromptWordList"></div>
+            <form class="mg-add" id="lgPromptWordForm" autocomplete="off">
+              <input id="lgPromptWordInput" class="pill-input" type="text" maxlength="6" placeholder="触发词，如：买">
+              <button type="submit" class="add-btn" aria-label="添加触发词">+</button>
+            </form>
+          </div>
+        </details>
+
         <div class="lg-list" id="ledgerList"></div>
       </div>
     </section>
@@ -3089,7 +3182,6 @@ textarea.ta-auto {
         <h2>健康数据</h2>
         <div class="head-right">
           <span class="count" id="healthCount"></span>
-          <button class="ghost-btn" id="btnRecover" title="从自动备份/云端找回误删的高频词、地点、分类">找回数据</button>
         </div>
       </header>
       <div class="card">
@@ -3194,15 +3286,6 @@ textarea.ta-auto {
           <form class="mg-add" id="rvGoodForm" autocomplete="off">
             <input id="rvGoodInput" class="pill-input" type="text" maxlength="10" placeholder="如：学习">
             <button type="submit" class="add-btn" aria-label="添加积极词">+</button>
-          </form>
-        </div>
-        <div class="rv-wordrow">
-          <span class="lbl">记账提醒</span>
-          <label class="rv-switch"><input type="checkbox" id="lgPromptOn"><span>记录出现触发词时，弹出记账确认</span></label>
-          <div class="rv-chips" id="lgPromptWordList"></div>
-          <form class="mg-add" id="lgPromptWordForm" autocomplete="off">
-            <input id="lgPromptWordInput" class="pill-input" type="text" maxlength="6" placeholder="触发词，如：买">
-            <button type="submit" class="add-btn" aria-label="添加触发词">+</button>
           </form>
         </div>
       </div>
@@ -3650,8 +3733,54 @@ textarea.ta-auto {
       </div>
       <div class="cat-row" id="lgPromptCats"><span class="lbl">分类</span></div>
       <div class="mg-foot">
-        <button type="button" class="ghost-btn" id="lgPromptSkip">跳过</button>
-        <button type="submit" class="primary-btn" id="lgPromptSave">记入账本</button>
+        <button type="button" class="ghost-btn" id="lgPromptMute" title="关闭弹窗，以后可在记账页重新打开">不再提醒</button>
+        <div class="foot-right">
+          <button type="button" class="ghost-btn" id="lgPromptSkip">跳过</button>
+          <button type="submit" class="primary-btn" id="lgPromptSave">记入账本</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- v25.6：每日起床睡眠打卡弹窗（新的一天首次打开提醒记录睡眠，也可点首页睡眠条随时打开修改/清空） -->
+<div class="modal-mask" id="sleepModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sleepModalTitle">
+    <h3 id="sleepModalTitle">早安，昨晚睡了多久？</h3>
+    <p class="modal-sub" id="sleepModalSub">记下来后再进入记录台，自动并入健康数据</p>
+    <div class="sleep-presets" id="sleepPresets">
+      <button type="button" class="sleep-preset" data-sm="360">6h</button>
+      <button type="button" class="sleep-preset" data-sm="390">6.5h</button>
+      <button type="button" class="sleep-preset" data-sm="420">7h</button>
+      <button type="button" class="sleep-preset" data-sm="450">7.5h</button>
+      <button type="button" class="sleep-preset" data-sm="480">8h</button>
+      <button type="button" class="sleep-preset" data-sm="510">8.5h</button>
+      <button type="button" class="sleep-preset" data-sm="540">9h</button>
+    </div>
+    <form id="sleepModalForm" autocomplete="off">
+      <div class="sleep-modal-row">
+        <span class="lbl">睡眠</span>
+        <input class="sq-num" id="sqSleepH" type="number" min="0" max="24" step="1" inputmode="numeric" placeholder="" aria-label="睡眠几小时">
+        <span class="sq-u">小时</span>
+        <input class="sq-num" id="sqSleepM" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="" aria-label="睡眠几分钟">
+        <span class="sq-u">分</span>
+      </div>
+      <div class="sleep-modal-row">
+        <span class="lbl">午睡</span>
+        <input class="sq-num" id="sqNap" type="number" min="0" max="720" step="1" inputmode="numeric" placeholder="" aria-label="午睡几分钟">
+        <span class="sq-u">分钟</span>
+        <span class="sq-tip">没午睡留空</span>
+      </div>
+      <label class="sleep-modal-switch">
+        <input type="checkbox" id="sleepPromptOn" checked>
+        <span>每天新的一天首次打开时弹窗提醒</span>
+      </label>
+      <div class="mg-foot">
+        <button type="button" class="ghost-btn danger" id="btnSleepClear" hidden>清空今天</button>
+        <div class="foot-right">
+          <button type="button" class="ghost-btn" id="btnSleepSkip">稍后再填</button>
+          <button type="submit" class="primary-btn" id="btnSleepSave">记下来，进入记录台</button>
+        </div>
       </div>
     </form>
   </div>
@@ -3739,7 +3868,7 @@ function defaultSync() {
 function defaultState() {
   return {
     version: 2,
-    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, theme: "auto" },
+    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, theme: "auto", sleepPromptOn: true, sleepPromptSkipDay: "" },
     words: DEFAULT_WORDS.map((w, i) => ({ id: "w" + (i + 1), text: w.text, color: w.color })),
     places: DEFAULT_PLACES.map((p, i) => ({ id: "p" + (i + 1), name: p })), // 识别地址库
     records: [],   // { id, wordId, wordText, color, combo, placeId, noPlace, spanId, ts }
@@ -3753,7 +3882,7 @@ function defaultState() {
     /* v24 复盘：关键词标色 + 记账触发词（以 {name} 对象存，走 SYNC_KEYS 并集同步） */
     sentWarn: ["刷手机", "抖音", "刷抖音", "玩游戏", "游戏", "追剧", "刷剧", "刷视频", "看小说", "逛淘宝", "快手"].map(name => ({ name })),
     sentGood: ["学习", "读书", "看书", "健身", "跑步", "锻炼", "运动", "背单词", "上课", "复习", "做题", "写作", "练琴"].map(name => ({ name })),
-    lgPromptWords: ["买", "花", "付", "付款", "块", "¥"].map(name => ({ name })),
+    lgPromptWords: ["买", "付款", "¥"].map(name => ({ name })),
     /* v24 食堂饭菜：canteens/dishes/meals 进云同步；mealPhotos 只存本机、绝不上云 */
     canteens: [],  // { id, name, createdAt }
     dishes: [],    // { id, canteenId, name, createdAt, updatedAt }
@@ -3858,6 +3987,9 @@ function normalizeState(d) {
     s.ui.lgPromptOn = d.ui.lgPromptOn !== false; /* v24 记账提醒开关：默认开，老数据视为开 */
     /* v25.4 外观：auto 跟随系统 / light / dark；老数据没有这个字段就当 auto */
     s.ui.theme = ["auto", "light", "dark"].includes(d.ui.theme) ? d.ui.theme : "auto";
+    /* v25.6 每日睡眠弹窗偏好（仅本机） */
+    s.ui.sleepPromptOn = d.ui.sleepPromptOn !== false;
+    s.ui.sleepPromptSkipDay = validDate(d.ui.sleepPromptSkipDay);
   }
   if (Array.isArray(d.words))   s.words   = d.words.filter(w => w && typeof w.text === "string").map(w => ({ id: String(w.id || uid()), text: w.text.slice(0, 10), color: validColor(w.color) }));
   if (Array.isArray(d.places))  s.places  = d.places.filter(p => p && typeof p.name === "string" && p.name.trim()).map(p => ({ id: String(p.id || uid()), name: p.name.trim().slice(0, 12) }));
@@ -4347,6 +4479,7 @@ function route() {
   /* v19：当前视图挂在 body 上，搜索框的「/」快捷键靠它判断（只在该视图生效） */
   document.body.dataset.view = name;
   if (prevView && prevView !== name) window.scrollTo(0, 0);
+  if (name !== "record" && typeof closeSleepModal === "function") closeSleepModal();
   /* v22：跨过 4 点还停在首页时，睡眠卡要换成新的一天 */
   if (name === "record" && typeof renderSleepQuick === "function" && sqDay !== sqToday()) renderSleepQuick();
   if (name === "record") { renderTimeline(); renderSpanBar(); backHintCheck(); }
@@ -4372,11 +4505,13 @@ function openDrawer() {
   sidebar.classList.remove("collapsed"); /* 抽屉内临时展开，显示文字标签 */
   sidebar.classList.add("open");
   sideBackdrop.hidden = false;
+  document.body.classList.add("drawer-open");
 }
 function closeDrawer() {
   sidebar.classList.remove("open");
   if (drawerWasCollapsed) sidebar.classList.add("collapsed"); /* 还原打开前的状态 */
   sideBackdrop.hidden = true;
+  document.body.classList.remove("drawer-open");
 }
 document.getElementById("btnMenu").addEventListener("click", openDrawer);
 sideBackdrop.addEventListener("click", closeDrawer);
@@ -4400,6 +4535,7 @@ function tickClock() {
     backReset(); /* 跨天：补记状态清掉，避免把前一天的记录拖到今天 */
     if (typeof renderTimeline === "function") renderTimeline(); /* 新的一天：主页切到空白的今天 */
     if (typeof renderSleepQuick === "function") renderSleepQuick(); /* 睡眠卡也换到新的一天 */
+    if (typeof maybeOpenSleepModal === "function") maybeOpenSleepModal(); /* v25.6：跨天刷新后弹出今日睡眠打卡 */
     if (typeof renderHistory === "function") renderHistory();
   }
 }
@@ -4504,23 +4640,17 @@ document.getElementById("btnComboConfirm").addEventListener("click", () => {
 
 function renderWords() {
   wordRow.innerHTML = "";
-  /* 排序：用它的次数多（今天 > 近 7 天 > 总共）→ 往前排；同分按原顺序。
-     词多了也不用上下翻找，常用的永远在前面。 */
+  /* v25.6：保持固定顺序不自动跳位（保护拇指肌肉记忆，想调顺序去「管理」里上下挪）；
+     仍保留今天用过的字重微调和累计次数提示。 */
   const todayK = dayKey(Date.now());
-  const weekAgo = Date.now() - 7 * 86400000;
-  const cntToday = {}, cntWeek = {}, cntAll = {};
+  const cntToday = {}, cntAll = {};
   state.records.forEach(r => {
     if (!r.wordId) return;
     cntAll[r.wordId] = (cntAll[r.wordId] || 0) + 1;
-    if (r.ts >= weekAgo) cntWeek[r.wordId] = (cntWeek[r.wordId] || 0) + 1;
-    if (dayKey(r.ts) === todayK) cntToday[r.wordId] = (cntToday[r.wordId] || 0) + 1;
+    if (recDay(r) === todayK) cntToday[r.wordId] = (cntToday[r.wordId] || 0) + 1;
   });
-  const ordered = state.words
-    .map((w, i) => ({ w, i, t: cntToday[w.id] || 0, k: cntWeek[w.id] || 0, a: cntAll[w.id] || 0 }))
-    .sort((A, B) => (B.t - A.t) || (B.k - A.k) || (B.a - A.a) || (A.i - B.i))
-    .map(x => x.w);
 
-  ordered.forEach(w => {
+  state.words.forEach(w => {
     const btn = document.createElement("button");
     btn.className = "word-btn" + (comboSel.some(x => x.id === w.id) ? " sel" : "");
     btn.style.setProperty("--wc", w.color);
@@ -4545,12 +4675,7 @@ function renderWords() {
     wordRow.appendChild(btn);
   });
 
-  const mg = document.createElement("button");
-  mg.className = "word-btn manage";
-  mg.textContent = "管理";
-  mg.addEventListener("click", openManage);
-  wordRow.appendChild(mg);
-
+  /* v25.6：去掉与页头重复的「管理」芯片，只保留「组合」入口 */
   const cb = document.createElement("button");
   cb.className = "word-btn manage" + (comboMode ? " sel" : "");
   cb.id = "btnComboMode";
@@ -5197,7 +5322,62 @@ function buildSpanInnerMove(sp, inner) {
   return wrap;
 }
 
+/* v25.6：首页顶部往日未完待办提示条 —— 昨天没做完的待办不再凭空消失 */
+function renderCarryTodos() {
+  const box = document.getElementById("carryTodos");
+  if (!box) return;
+  const todayK = dayKey(Date.now());
+  const pending = (state.todos || [])
+    .filter(t => todoStatusOf(t) !== "done" && dayKey(Number(t.createdAt) || Date.now()) !== todayK)
+    .sort((a, b) => {
+      const da = todoStatusOf(a) === "doing" ? 0 : 1;
+      const db = todoStatusOf(b) === "doing" ? 0 : 1;
+      return da - db || (b.createdAt || 0) - (a.createdAt || 0);
+    });
+  if (!pending.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.hidden = false;
+  box.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "carry-head";
+  const title = document.createElement("span");
+  title.textContent = "往日未完待办（" + pending.length + "）";
+  const more = document.createElement("button");
+  more.type = "button";
+  more.textContent = "全部待办 →";
+  more.addEventListener("click", () => { location.hash = "#/todo"; });
+  head.append(title, more);
+  box.appendChild(head);
+  pending.slice(0, 3).forEach(t => {
+    const st = todoStatusOf(t);
+    const row = document.createElement("div");
+    row.className = "carry-item st-" + st;
+    const mark = document.createElement("button");
+    mark.type = "button";
+    mark.className = "ti-mark";
+    mark.setAttribute("aria-label", st === "doing" ? "标记为完成" : "标记为进行中");
+    mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/>' + (st === "doing" ? '<circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>' : '') + '</svg>';
+    mark.addEventListener("click", () => toggleTodo(t.id));
+    const txt = document.createElement("span");
+    txt.className = "ct-txt";
+    txt.textContent = t.text;
+    const dk = dayKey(Number(t.createdAt) || Date.now());
+    const dayEl = document.createElement("span");
+    dayEl.className = "ct-day";
+    dayEl.textContent = relDayKey(dk) || dk.slice(5);
+    const pill = document.createElement("span");
+    pill.className = "ti-pill st-" + st;
+    pill.setAttribute("role", "button");
+    pill.tabIndex = 0;
+    pill.textContent = st === "doing" ? "进行中" : "待办";
+    pill.addEventListener("click", () => toggleTodo(t.id));
+    pill.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); } });
+    row.append(mark, txt, dayEl, pill);
+    box.appendChild(row);
+  });
+}
+
 function renderTimeline(flashId) {
+  renderCarryTodos();
   timelineEl.innerHTML = "";
 
   const todayK = dayKey(Date.now());
@@ -5332,11 +5512,12 @@ function renderTimeline(flashId) {
       /* ★ v17：这个期间作为「目的地」的动线（比如 宿舍 → 教学楼）画在头部之后，
          这样期间也能参与动线，不再只有普通记录才推动线。 */
       spanMoves.forEach(m => { if (m.spanId && m.spanId === sp.id) blk.appendChild(buildMoveRow(m)); });
-      for (const it of inner) {
+      /* v25.6：当天期间内记录也按「最新在上」展示，刚记的那条就在最上面 */
+      for (const it of inner.slice().reverse()) {
         if (it.kind === "rec") {
           const mv = moveByRec[it.data.id];
-          if (mv) blk.appendChild(buildMoveRow(mv));
           blk.appendChild(buildRecRow(it.data, mv ? null : diffMap[it.data.id], flashId));
+          if (mv) blk.appendChild(buildMoveRow(mv));
         } else {
           blk.appendChild(buildTodoRow(it.data, flashId));
         }
@@ -5381,7 +5562,9 @@ function renderTimeline(flashId) {
       return 0;
     });
 
-    /* 内层期间若在外层期间开始之后才开始，并到外层之外没意义：直接按开始时间顺序即可 */
+    /* v25.6：记录台当天时间线改为「最新在上」（历史记录仍保持从早到晚） */
+    seq.reverse();
+
     for (const node of seq) {
       if (node.kind === "span") {
         wrap.appendChild(blockOf[node.sp.id]);
@@ -5391,25 +5574,24 @@ function renderTimeline(flashId) {
       const it = node.it;
       const its = itemTs(it);
 
-      /* V3.0：每跨过一个整小时，插一条横线隔开时间段 */
+      /* V3.0 / v25.6：每跨过一个整小时，插一条横线隔开时间段（倒序时标出上方那个整点） */
       const hour = Math.floor(its / 3600000);
       if (lastHour !== null && hour !== lastHour) {
         const div = document.createElement("div");
         div.className = "hour-divider";
         const hl = document.createElement("span");
         hl.className = "hour-label";
-        hl.textContent = pad(new Date(hour * 3600000).getHours()) + ":00";
+        hl.textContent = pad(new Date(lastHour * 3600000).getHours()) + ":00";
         div.appendChild(hl);
         wrap.appendChild(div);
       }
       lastHour = hour;
 
       if (it.kind === "rec") {
-        /* V4.0：这条记录换了新地点 —— 先画出 A ↓ B 的动线。
-           此时动线右侧的时长就是这段间隔，行内不再重复显示一遍 */
+        /* V4.0 / v25.6：倒序展示 —— 新到达记录在上，动线行紧接在下方衔接上一地点 */
         const mv = moveByRec[it.data.id];
-        if (mv) wrap.appendChild(buildMoveRow(mv));
         wrap.appendChild(buildRecRow(it.data, mv ? null : diffMap[it.data.id], flashId));
+        if (mv) wrap.appendChild(buildMoveRow(mv));
       } else {
         wrap.appendChild(buildTodoRow(it.data, flashId));
       }
@@ -5571,8 +5753,15 @@ function buildTodoRow(t, flashId) {
   word.textContent = t.text;
 
   const pill = document.createElement("span");
-  pill.className = "ti-pill";
+  pill.className = "ti-pill st-" + st;
   pill.textContent = st === "done" ? "完成" : st === "doing" ? "进行中" : "待办";
+  pill.title = "点一下切换状态";
+  pill.setAttribute("role", "button");
+  pill.tabIndex = 0;
+  pill.addEventListener("click", () => toggleTodo(t.id));
+  pill.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); }
+  });
 
   row.append(mark, time, word, pill);
 
@@ -5829,7 +6018,7 @@ function memoStartEdit(id) {
   const askSave = () => {
     const v = area.value.trim();
     if (!v || v === m.text) { finish(false); return; }
-    askConfirm(memoConfirmText("确认修改这条备忘？", v)).then((yes) => { if (yes) finish(true); });
+    askConfirm(memoConfirmText("确认修改这条备忘？", v), { danger: false, okText: "确认修改" }).then((yes) => { if (yes) finish(true); });
   };
 
   cancelBtn.addEventListener("click", () => finish(false));
@@ -5871,7 +6060,7 @@ if (memoForm) {
     const text = memoInput.value.trim();
     if (!text) return;
     /* v25.2：不擅自保存，先让你确认这段文字 */
-    askConfirm(memoConfirmText("确认保存这条备忘？", text)).then((yes) => {
+    askConfirm(memoConfirmText("确认保存这条备忘？", text), { danger: false, okText: "确认保存" }).then((yes) => {
       if (!yes) return;
       const m = memoAdd(text);
       if (!m) return;
@@ -5990,6 +6179,14 @@ document.getElementById("lgPromptFormModal").addEventListener("submit", (e) => {
   closeLgPrompt();
 });
 document.getElementById("lgPromptSkip").addEventListener("click", closeLgPrompt);
+const lgPromptMuteBtn = document.getElementById("lgPromptMute");
+if (lgPromptMuteBtn) lgPromptMuteBtn.addEventListener("click", () => {
+  state.ui.lgPromptOn = false;
+  saveState();
+  closeLgPrompt();
+  renderSentSettings();
+  toast("已关闭记账弹窗（可在记账页重新打开）");
+});
 document.getElementById("lgPromptModal").addEventListener("click", (e) => { if (e.target.id === "lgPromptModal") closeLgPrompt(); });
 
 /* 记录保存后的触发检查（只在本地录入时跑，云同步合并进来的记录不弹） */
@@ -5997,8 +6194,13 @@ function maybeLedgerPrompt(rec) {
   try {
     if (state.ui.lgPromptOn === false) return;
     if (!rec || !rec.wordText) return;
+    const text = String(rec.wordText);
     const triggers = lgPromptTriggers();
-    if (!triggers.length || !triggers.some(w => rec.wordText.indexOf(w) >= 0)) return;
+    if (!triggers.length) return;
+    const hits = triggers.filter(w => text.indexOf(w) >= 0);
+    if (!hits.length) return;
+    /* v25.6：过滤常见误触发（如「花了 20 分钟」「花半小时」里只有「花」字命中，并非花钱） */
+    if (hits.every(w => w === "花") && /花了?\s*(?:\d+|半|一|两|几)\s*(?:分钟|小时|天|秒|分|个)/.test(text)) return;
     /* 等本条记录的入场动画落定再弹，不然弹层会盖住刚蹦出来的记录 */
     setTimeout(() => openLgPrompt(rec), 350);
   } catch (_) {}
@@ -6090,6 +6292,8 @@ function renderSentSettings() {
     saveState(); renderSentSettings();
   });
   document.getElementById("lgPromptOn").checked = state.ui.lgPromptOn !== false;
+  const cfgSt = document.getElementById("lgPromptCfgState");
+  if (cfgSt) cfgSt.textContent = state.ui.lgPromptOn !== false ? "已开 · " + state.lgPromptWords.length + " 词" : "已关";
 }
 const bindWordForm = (formId, inputId, getArr) => {
   document.getElementById(formId).addEventListener("submit", (e) => {
@@ -6110,6 +6314,7 @@ bindWordForm("lgPromptWordForm", "lgPromptWordInput", () => state.lgPromptWords)
 document.getElementById("lgPromptOn").addEventListener("change", (e) => {
   state.ui.lgPromptOn = !!e.target.checked;
   saveState();
+  renderSentSettings();
   toast(state.ui.lgPromptOn ? "记账提醒已开" : "记账提醒已关");
 });
 document.getElementById("rvPrev").addEventListener("click", () => rvShift(-1));
@@ -6647,11 +6852,16 @@ btnClear.addEventListener("click", () => {
   clearTimeout(clearTimer);
   clearArmed = false;
   btnClear.textContent = "清空已完成";
-  const n = state.todos.filter(t => t.done).length;
-  state.todos = state.todos.filter(t => !t.done);
+  const cleared = state.todos.filter(t => todoStatusOf(t) === "done");
+  const n = cleared.length;
+  state.todos = state.todos.filter(t => todoStatusOf(t) !== "done");
   saveState();
-  renderTodos();
-  toast("已清空 " + n + " 项");
+  refreshRecordViews();
+  offerUndo(cleared, (arr) => {
+    state.todos = state.todos.concat(arr);
+    saveState();
+    refreshRecordViews();
+  }, n + " 项已完成待办");
 });
 
 /* ============================================================
@@ -6674,15 +6884,14 @@ function clearEditTimePair(dateEl, timeEl) {
   document.getElementById(timeEl).value = "";
 }
 
-/* v25.3：新建期间 —— 开始时间 / 结束时间都能手填（补记昨晚 19:00–21:00 自习） */
+/* v25.3 / v25.6：新建期间 —— 允许在已有进行中期间时打开弹窗补记一段已结束的旧期间 */
 function openSpanNew(title) {
-  if (activeSpan()) { toast("已有进行中的期间，请先结束"); return; }
   const endRow = document.getElementById("editEndRow");
   const toSpanBtn = document.getElementById("btnToSpan");
   const endHint = document.getElementById("editEndHint");
   const delBtn = document.getElementById("btnEditDelete");
   editCtx = { kind: "span-new" };
-  document.getElementById("editTitle").textContent = "新建期间";
+  document.getElementById("editTitle").textContent = activeSpan() ? "补记期间" : "新建期间";
   const et = document.getElementById("editText");
   et.value = title || "";
   et.maxLength = 20;
@@ -6693,7 +6902,9 @@ function openSpanNew(title) {
   clearEditTimePair("editEndDate", "editEndTime");
   if (endHint) {
     endHint.hidden = false;
-    endHint.textContent = "结束时间留空 = 从现在起「进行中」；填了 = 直接补记完整的一段（只填几点也行，默认同一天）";
+    endHint.textContent = activeSpan()
+      ? "当前已有进行中的期间，请填上结束时间以补记过去的一段"
+      : "结束时间留空 = 从现在起「进行中」；填了 = 直接补记完整的一段（只填几点也行，默认同一天）";
   }
   if (toSpanBtn) toSpanBtn.hidden = true;
   if (delBtn) delBtn.hidden = true;
@@ -6837,6 +7048,7 @@ document.getElementById("btnEditSave").addEventListener("click", () => {
     }
   } else if (editCtx.kind === "span-new") {
     const manualEnd = readEditEndTs(ts);
+    if (manualEnd === null && activeSpan()) { toast("已有进行中的期间，请先结束，或填上结束时间补记过去一段"); return; }
     if (manualEnd !== null && manualEnd <= ts) { toast("结束时间必须晚于开始时间"); return; }
     const sp = { id: uid(), title: text.slice(0, 20), startTs: ts, endTs: manualEnd || 0, updatedAt: Date.now() };
     state.spans.push(sp);
@@ -7800,7 +8012,17 @@ function renderHistory() {
       return titleLow.includes(t);
     });
   };
-  if (!all.length && !state.spans.length) {
+  const matchMemoToks = (m) => {
+    const dk = dayKey(Number(m.createdAt) || Date.now());
+    const hhmm = fmtTime(Number(m.createdAt) || Date.now());
+    const low = String(m.text || "").toLowerCase();
+    return toks.every(t => {
+      if (isDateTok(t)) { const n = t.replace(/[./]/g, "-"); return dk === n || dk.endsWith("-" + n) || dk.includes(n); }
+      if (isTimeTok(t)) return hhmm === (t.length === 4 ? "0" + t : t);
+      return low.includes(t);
+    });
+  };
+  if (!all.length && !state.spans.length && !(searching && (state.memos || []).length)) {
     countEl.textContent = "";
     listEl.appendChild(emptyState("还没有历史记录", "在记录台记下第一条日程"));
     return;
@@ -7808,7 +8030,8 @@ function renderHistory() {
 
   const items = searching ? all.filter(it => histMatch(it, toks)) : all;
   const matchedSpans = searching ? state.spans.filter(matchSpanToks) : state.spans;
-  if (!items.length && !matchedSpans.length) {
+  const matchedMemos = searching ? (state.memos || []).filter(matchMemoToks) : [];
+  if (!items.length && !matchedSpans.length && !matchedMemos.length) {
     countEl.textContent = "0 条命中";
     listEl.appendChild(emptyState("没有匹配的记录", "换个词试试，或搜 10-16 这样的日期"));
     return;
@@ -7818,7 +8041,7 @@ function renderHistory() {
      ★ v19：记录可带显式 day（凌晨 1 点钉在用户点的那一天），
        此时全局按 ts 排的顺序和日期顺序不再一致，顺序扫描会把同一天切成两段，
        所以先 Map 聚合，再按日期键排序。
-     ★ v25.5：把期间所在日期也并入分组，空期间或补记期间也能在历史页看到并被搜到。 */
+     ★ v25.5 / v25.6：把期间与搜索命中的备忘录日期也并入分组。 */
   const byDay = new Map();
   for (const it of items) {
     const k = itemDay(it);
@@ -7830,8 +8053,12 @@ function renderHistory() {
     const k = spanDayKey(sp);
     if (!byDay.has(k)) byDay.set(k, []);
   }
+  for (const m of matchedMemos) {
+    const k = dayKey(Number(m.createdAt) || Date.now());
+    if (!byDay.has(k)) byDay.set(k, []);
+  }
   const groups = [...byDay.keys()].sort().map(k => ({ key: k, items: byDay.get(k) }));
-  const hitCount = items.length + (searching ? matchedSpans.length : 0);
+  const hitCount = items.length + (searching ? matchedSpans.length + matchedMemos.length : 0);
   countEl.textContent = searching
     ? (hitCount + " 条命中 · " + groups.length + " 天")
     : (groups.length + " 天");
@@ -8044,8 +8271,15 @@ function renderHistory() {
 
       if (it.kind === "todo") {
         const pill = document.createElement("span");
-        pill.className = "ti-pill";
-        pill.textContent = "待办";
+        pill.className = "ti-pill st-" + rowSt;
+        pill.textContent = rowSt === "done" ? "完成" : rowSt === "doing" ? "进行中" : "待办";
+        pill.title = "点一下切换状态";
+        pill.setAttribute("role", "button");
+        pill.tabIndex = 0;
+        pill.addEventListener("click", () => toggleTodo(it.data.id));
+        pill.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(it.data.id); }
+        });
         row.appendChild(pill);
       }
 
@@ -8073,6 +8307,27 @@ function renderHistory() {
 
       body.appendChild(row);
     });
+
+    /* v25.6：历史搜索同时列出当天命中的备忘录，点击直达备忘录页 */
+    if (searching) {
+      const dayMemos = matchedMemos.filter(m => dayKey(Number(m.createdAt) || Date.now()) === g.key);
+      dayMemos.forEach(m => {
+        const mr = document.createElement("div");
+        mr.className = "his-memo";
+        const mt = document.createElement("span");
+        mt.className = "t";
+        mt.textContent = fmtTime(Number(m.createdAt) || Date.now());
+        const mw = document.createElement("span");
+        mw.className = "w";
+        hlInto(mw, m.text, toks);
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "备忘";
+        mr.append(mt, mw, tag);
+        mr.addEventListener("click", () => { location.hash = "#/memo"; });
+        body.appendChild(mr);
+      });
+    }
 
     /* 历史某一天里追加补记：直接给这一天记一条，时间默认该天最后一条之后 */
     const addForm = document.createElement("form");
@@ -8259,6 +8514,7 @@ lgForm.addEventListener("submit", (e) => {
 });
 
 function renderLedger() {
+  if (typeof renderSentSettings === "function") renderSentSettings();
   /* 统计 */
   const todayK = dayKey(Date.now());
   const monthPrefix = todayK.slice(0, 7);
@@ -9440,26 +9696,22 @@ function deleteHealth(id) {
 }
 
 /* ============================================================
-   v22：记录台「今日睡眠」快捷卡
-   ------------------------------------------------------------
-   放在记录台首行，是为了「打开就看见」——睡眠是每天最容易忘的一项。
-   填完自动写进「健康数据」当天那条，健康页的周报 / 柱状图跟着更新，
-   不用再跳到健康页补录。
-
-   口径（和全站一致）：
-   · 日期用 dayKey()，凌晨 4 点前算前一天；
-   · 午睡单独存 nap 字段，**不并入睡眠时长**（睡 7h + 午睡 30min
-     不等于睡了 7.5h，健康页的睡眠均值也不该被午睡拉高）；
-   · 只写非空项：输入框留空不改动已有数据，避免手滑把睡眠删了；
-     真要删改去健康数据页，那里有明确的编辑 / 删除按钮。
+   v25.6：每日起床睡眠打卡弹窗 + 首页单行摘要条
+   —— 新的一天首次打开先弹窗问「昨晚睡了多久」，一键点预设或手填，
+      记完进入记录台；首页平时收成一行省出首屏空间，随时可点开补/改/清空。
    ============================================================ */
-const sqForm  = document.getElementById("sleepQuick");
+const sleepBar = document.getElementById("sleepBar");
+const sleepBarText = document.getElementById("sleepBarText");
+const sleepBarAct = document.getElementById("sleepBarAct");
+const sleepModal = document.getElementById("sleepModal");
+const sleepModalForm = document.getElementById("sleepModalForm");
+const sleepPresets = document.getElementById("sleepPresets");
+const sleepPromptOnEl = document.getElementById("sleepPromptOn");
+const btnSleepClear = document.getElementById("btnSleepClear");
 const sqH     = document.getElementById("sqSleepH");
 const sqM     = document.getElementById("sqSleepM");
 const sqNap   = document.getElementById("sqNap");
-const sqState = document.getElementById("sqState");
-let sqDay = "";      /* 这张卡当前绑定的是哪一天 */
-let sqTimer = 0;     /* 输入防抖：停下来 0.8 秒才落库，别每敲一个字就存一次 */
+let sqDay = "";      /* 当前绑定的是哪一天 */
 
 function sqToday() { return dayKey(Date.now()); }
 
@@ -9474,85 +9726,162 @@ function sqReadForm() {
   };
 }
 
-function sqPaint(h) {
-  const has = !!(h && (h.sleep || h.nap));
-  /* 时长已经在输入框里了，这里只做「这条确实进了健康数据」的确认，不重复念一遍 */
-  sqState.textContent = has ? "✓ 已记入健康" : "";
-  sqState.classList.toggle("on", has);
+function syncSleepPresetUI() {
+  if (!sleepPresets) return;
+  const v = sqReadForm();
+  sleepPresets.querySelectorAll(".sleep-preset").forEach(btn => {
+    btn.classList.toggle("on", v.sleep !== null && Number(btn.dataset.sm) === v.sleep);
+  });
 }
 
 function renderSleepQuick() {
   sqDay = sqToday();
   const h = findHealthByDate(sqDay);
-  sqH.value   = h && h.sleep && Math.floor(h.sleep / 60) ? String(Math.floor(h.sleep / 60)) : "";
-  sqM.value   = h && h.sleep && h.sleep % 60 ? String(h.sleep % 60) : "";
-  sqNap.value = h && h.nap ? String(h.nap) : "";
-  sqPaint(h);
+  if (sqH) sqH.value = h && h.sleep && Math.floor(h.sleep / 60) ? String(Math.floor(h.sleep / 60)) : "";
+  if (sqM) sqM.value = h && h.sleep && h.sleep % 60 ? String(h.sleep % 60) : "";
+  if (sqNap) sqNap.value = h && h.nap ? String(h.nap) : "";
+  if (sleepPromptOnEl) sleepPromptOnEl.checked = state.ui.sleepPromptOn !== false;
+  syncSleepPresetUI();
+  if (sleepBar && sleepBarText && sleepBarAct) {
+    const has = !!(h && (h.sleep || h.nap));
+    sleepBar.classList.toggle("done", has);
+    if (has) {
+      const parts = [];
+      if (h.sleep) parts.push("睡眠 " + fmtSleep(h.sleep));
+      if (h.nap) parts.push("午睡 " + fmtDur(h.nap));
+      sleepBarText.textContent = "今日" + parts.join(" · ");
+      sleepBarAct.textContent = "修改";
+    } else {
+      sleepBarText.textContent = "今日睡眠：还没记";
+      sleepBarAct.textContent = "现在记";
+    }
+  }
 }
 
-function sleepQuickSave(announce) {
+function openSleepModal(fromAuto) {
+  if (!sleepModal) return;
+  renderSleepQuick();
+  const h = findHealthByDate(sqToday());
+  const parts = dateLabelParts(sqToday());
+  const titleEl = document.getElementById("sleepModalTitle");
+  const subEl = document.getElementById("sleepModalSub");
+  const saveEl = document.getElementById("btnSleepSave");
+  if (titleEl) titleEl.textContent = (h && h.sleep) ? "修改今日睡眠" : "早安，昨晚睡了多久？";
+  if (subEl) subEl.textContent = parts.full + (fromAuto ? " · 记完就进入记录台" : " · 留空午睡可清除误填");
+  if (saveEl) saveEl.textContent = fromAuto ? "记下来，进入记录台" : "保存";
+  if (btnSleepClear) btnSleepClear.hidden = !(h && (h.sleep || h.nap));
+  sleepModal.hidden = false;
+}
+
+function closeSleepModal() {
+  if (sleepModal) sleepModal.hidden = true;
+}
+
+/* 新的一天首次进入记录台：若今天还没记睡眠、用户没关提醒且今天没点过「稍后再填」，弹窗提醒 */
+function maybeOpenSleepModal() {
+  try {
+    if (!sleepModal) return;
+    if (state.ui.sleepPromptOn === false) return;
+    const todayK = sqToday();
+    if (state.ui.sleepPromptSkipDay === todayK) return;
+    if (!hasMeaningfulData(state)) return; /* 首次空库打开先让用户看到界面本身 */
+    const h = findHealthByDate(todayK);
+    if (h && h.sleep) return;
+    const v = (location.hash || "").replace(/^#\/?/, "");
+    if (v && v !== "record") return;
+    /* 已有其他弹窗开着时不叠弹 */
+    if (document.querySelector(".modal-mask:not([hidden])")) return;
+    openSleepModal(true);
+  } catch (_) {}
+}
+
+function sleepQuickSave(announce, allowClear) {
   const day = sqToday();
-  if (day !== sqDay) { renderSleepQuick(); return; }      /* 跨天了：先换到新的一天，别写错日期 */
+  if (day !== sqDay) sqDay = day;
   const v = sqReadForm();
-  if (v.sleep === null && v.nap === null) return;          /* 两项都空：什么都不改 */
-  if (v.sleep !== null && v.sleep > 1440) {
-    sqState.textContent = "睡眠别超过 24 小时";
-    sqState.classList.add("on");
-    return;
+  if (!allowClear && v.sleep === null && v.nap === null) return false;
+  if (v.sleep !== null && (v.sleep <= 0 || v.sleep > 1440)) {
+    toast("睡眠时长要大于 0 且不超过 24 小时");
+    return false;
   }
   const h = findHealthByDate(day);
+  if (allowClear && v.sleep === null && v.nap === null) {
+    if (h) {
+      if (h.hr) { h.sleep = null; h.nap = null; h.updatedAt = Date.now(); }
+      else state.health = state.health.filter(x => x.id !== h.id);
+      saveState();
+      renderSleepQuick();
+      if (document.body.dataset.view === "health") renderHealth();
+      if (announce) toast("已清空今日睡眠");
+    }
+    return true;
+  }
   if (h) {
-    const same = (v.sleep === null || v.sleep === (h.sleep || null)) && (v.nap === null || v.nap === (h.nap || null));
-    if (same) { sqPaint(h); return; }
-    if (v.sleep !== null) h.sleep = v.sleep;
-    if (v.nap !== null) h.nap = v.nap;
+    h.sleep = allowClear ? v.sleep : (v.sleep !== null ? v.sleep : h.sleep);
+    h.nap = allowClear ? v.nap : (v.nap !== null ? v.nap : h.nap);
     h.updatedAt = Date.now();
   } else {
     state.health.push({ id: uid(), date: day, sleep: v.sleep, nap: v.nap, hr: null, updatedAt: Date.now() });
   }
+  state.ui.sleepPromptSkipDay = "";
   saveState();
-  sqPaint(findHealthByDate(day));
+  renderSleepQuick();
   if (document.body.dataset.view === "health") renderHealth();
   if (announce) toast("已记入今日睡眠");
+  return true;
 }
 
-[sqH, sqM, sqNap].forEach((el) => {
-  if (!el) return;
-  el.addEventListener("input", () => {
-    /* ★ 不在打字过程中落库：先清空「小时」再填新值的那一瞬间，
-       分栏还留着 30，会被读成「只睡了 30 分钟」把原数据盖掉。
-       所以只做兜底保存，且焦点还在输入框里就跳过。 */
-    clearTimeout(sqTimer);
-    sqTimer = setTimeout(() => {
-      const ae = document.activeElement;
-      if (ae === sqH || ae === sqM || ae === sqNap) return;
-      sleepQuickSave(false);
-    }, 1200);
+if (sleepBar) sleepBar.addEventListener("click", () => openSleepModal(false));
+if (sleepPresets) {
+  sleepPresets.addEventListener("click", (e) => {
+    const btn = e.target.closest(".sleep-preset");
+    if (!btn) return;
+    const m = Number(btn.dataset.sm);
+    if (!isFinite(m) || m <= 0) return;
+    sqH.value = String(Math.floor(m / 60));
+    sqM.value = m % 60 ? String(m % 60) : "";
+    syncSleepPresetUI();
   });
-  el.addEventListener("blur", () => {
-    clearTimeout(sqTimer);
-    /* 同一组里从「小时」跳到「分」不算填完 —— 等焦点真正离开这一组再落库，
-       否则会出现「小时清空了、分还留着 30」被存成 30 分钟的中间态。 */
-    sqTimer = setTimeout(() => {
-      const ae = document.activeElement;
-      if (ae === sqH || ae === sqM || ae === sqNap) return;
-      sleepQuickSave(false);
-    }, 220);
+}
+[sqH, sqM].forEach(el => { if (el) el.addEventListener("input", syncSleepPresetUI); });
+if (sleepPromptOnEl) {
+  sleepPromptOnEl.addEventListener("change", () => {
+    state.ui.sleepPromptOn = !!sleepPromptOnEl.checked;
+    saveState();
   });
-  el.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      clearTimeout(sqTimer);
-      sleepQuickSave(true);
-      el.blur();
+}
+if (sleepModalForm) {
+  sleepModalForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = sqReadForm();
+    if (v.sleep === null && v.nap === null) { toast("请点一个时长或填一下小时数"); return; }
+    if (sleepQuickSave(true, true)) closeSleepModal();
+  });
+}
+if (btnSleepClear) {
+  btnSleepClear.addEventListener("click", () => {
+    sqH.value = ""; sqM.value = ""; sqNap.value = "";
+    sleepQuickSave(true, true);
+    closeSleepModal();
+  });
+}
+const btnSleepSkip = document.getElementById("btnSleepSkip");
+if (btnSleepSkip) {
+  btnSleepSkip.addEventListener("click", () => {
+    state.ui.sleepPromptSkipDay = sqToday();
+    saveState();
+    closeSleepModal();
+  });
+}
+if (sleepModal) {
+  sleepModal.addEventListener("click", (e) => {
+    if (e.target === sleepModal) {
+      state.ui.sleepPromptSkipDay = sqToday();
+      saveState();
+      closeSleepModal();
     }
   });
-});
-if (sqForm) sqForm.addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(sqTimer); sleepQuickSave(true); });
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { clearTimeout(sqTimer); sleepQuickSave(false); }
-});
-window.addEventListener("pagehide", () => { clearTimeout(sqTimer); sleepQuickSave(false); });
+}
 renderSleepQuick();
 
 /* ---------- v22.2：右下角悬浮操作组（上翻 1.8 屏 / 下翻 1.8 屏 / 回首页） ----------
@@ -9584,7 +9913,8 @@ function updateFab() {
   btnPageUp.tabIndex = canUp ? 0 : -1;
   btnPageDown.tabIndex = canDown ? 0 : -1;
   if (btnToLatest) {
-    btnToLatest.classList.toggle("off", !canDown);
+    /* v25.6：当天最新一条在时间线最上方，只要已往下滚或不在首页就点亮，方便一步回到最新 */
+    btnToLatest.classList.toggle("off", false);
     btnToLatest.tabIndex = 0;
   }
   btnToTop.tabIndex = 0;
@@ -9598,18 +9928,17 @@ function pageJump(dir) {
   window.scrollBy({ top: dir * Math.round(h * 1.8), behavior: "smooth" });
 }
 
-/* v24.2：直接跳到最新一条记录并闪一下，长列表也不用拖半天 */
+/* v25.6：当天时间线「最新在上」，最新一条就是时间线第一条 .tl-item */
 function jumpToLatest() {
   const tl = document.getElementById("timeline");
   const rows = tl ? tl.querySelectorAll(".tl-item") : [];
-  const last = rows.length ? rows[rows.length - 1] : null;
-  if (!last) { toast("今天还没有记录"); return; }
-  /* 长列表用瞬时跳转（平滑滚动几千像素会又慢又卡），落地后闪一下告诉眼睛「到了」 */
-  last.scrollIntoView({ block: "center", behavior: "auto" });
-  last.classList.remove("enter");
-  void last.offsetWidth;
-  last.classList.add("enter");
-  setTimeout(() => last.classList.remove("enter"), 1300);
+  const newest = rows.length ? rows[0] : null;
+  if (!newest) { toast("今天还没有记录"); return; }
+  newest.scrollIntoView({ block: "center", behavior: "auto" });
+  newest.classList.remove("enter");
+  void newest.offsetWidth;
+  newest.classList.add("enter");
+  setTimeout(() => newest.classList.remove("enter"), 1300);
   toast("已到最新一条");
 }
 
@@ -9676,7 +10005,7 @@ function renderManage() {
   /* 词条列表 */
   mgList.innerHTML = "";
   if (state.words.length) {
-    state.words.forEach(w => {
+    state.words.forEach((w, idx) => {
       const cnt = state.records.filter(r => r.wordId === w.id).length;
       const row = document.createElement("div");
       row.className = "mg-row";
@@ -9693,6 +10022,31 @@ function renderManage() {
       c.className = "cnt";
       c.textContent = cnt + " 条";
 
+      const moveWord = (delta) => {
+        const j = idx + delta;
+        if (j < 0 || j >= state.words.length) return;
+        const tmp = state.words[idx];
+        state.words[idx] = state.words[j];
+        state.words[j] = tmp;
+        saveState();
+        renderWords();
+        renderManage();
+      };
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "mg-move";
+      up.textContent = "↑";
+      up.disabled = idx === 0;
+      up.setAttribute("aria-label", "上移 " + w.text);
+      up.addEventListener("click", () => moveWord(-1));
+      const dn = document.createElement("button");
+      dn.type = "button";
+      dn.className = "mg-move";
+      dn.textContent = "↓";
+      dn.disabled = idx === state.words.length - 1;
+      dn.setAttribute("aria-label", "下移 " + w.text);
+      dn.addEventListener("click", () => moveWord(1));
+
       const del = document.createElement("button");
       del.className = "mg-del";
       del.setAttribute("aria-label", "删除 " + w.text);
@@ -9706,7 +10060,7 @@ function renderManage() {
         toast("已删除「" + w.text + "」", "撤销", () => undoLast());
       });
 
-      row.append(dot, name, c, del);
+      row.append(dot, name, c, up, dn, del);
       mgList.appendChild(row);
     });
   } else {
@@ -9761,18 +10115,26 @@ btnCloseMg.addEventListener("click", closeManage);
 manageModal.addEventListener("click", (e) => { if (e.target === manageModal) closeManage(); });
 document.getElementById("btnManage").addEventListener("click", openManage);
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !manageModal.hidden) closeManage();
-  if (e.key === "Escape" && !editModal.hidden) closeEdit();
-  if (e.key === "Escape" && !comboModal.hidden) comboModal.hidden = true;
-  if (e.key === "Escape" && !placeModal.hidden) closePlaces();
-  if (e.key === "Escape" && !pickModal.hidden) closePick();
-  if (e.key === "Escape" && !compModal.hidden) closeComp();
-  if (e.key === "Escape" && !compPasteModal.hidden) compPasteModal.hidden = true;
-  if (e.key === "Escape" && !document.getElementById("cloudModal").hidden) closeCloud();
-  if (e.key === "Escape" && !document.getElementById("backupModal").hidden) closeBackups();
-  if (e.key === "Escape" && !document.getElementById("recoverModal").hidden) closeRecover();
-  if (e.key === "Escape" && !document.getElementById("confirmModal").hidden) settleConfirm(false);
-  if (e.key === "Escape" && sidebar.classList.contains("open")) closeDrawer();
+  if (e.key !== "Escape") return;
+  if (!document.getElementById("confirmModal").hidden) { settleConfirm(false); return; }
+  if (sleepModal && !sleepModal.hidden) { state.ui.sleepPromptSkipDay = sqToday(); saveState(); closeSleepModal(); return; }
+  if (!manageModal.hidden) closeManage();
+  if (!editModal.hidden) closeEdit();
+  if (!document.getElementById(BACK_MODAL_ID).hidden) closeBackModal();
+  if (!comboModal.hidden) comboModal.hidden = true;
+  if (!placeModal.hidden) closePlaces();
+  if (!pickModal.hidden) closePick();
+  if (!lgEditModal.hidden) closeLedgerEdit();
+  if (!catModal.hidden) closeCatManage();
+  if (!compModal.hidden) closeComp();
+  if (!compPasteModal.hidden) compPasteModal.hidden = true;
+  if (!document.getElementById("cloudModal").hidden) closeCloud();
+  if (!document.getElementById("backupModal").hidden) closeBackups();
+  if (!document.getElementById("recoverModal").hidden) closeRecover();
+  if (!document.getElementById("diagModal").hidden) document.getElementById("diagModal").hidden = true;
+  if (!document.getElementById("lgPromptModal").hidden) closeLgPrompt();
+  if (!qjModal.hidden) qjModal.hidden = true;
+  if (sidebar.classList.contains("open")) closeDrawer();
 });
 
 /* ============================================================
@@ -10947,14 +11309,20 @@ async function joinCloud(rawCode) {
   }
 }
 
-/* 通用确认弹层：原生 confirm 在手机 PWA/部分浏览器会被静默拦截，必须用应用内弹窗 */
+/* 通用确认弹层：原生 confirm 在手机 PWA/部分浏览器会被静默拦截，必须用应用内弹窗
+   v25.6：支持 opts={ danger: false, okText: "确认保存" }，正常保存不再用吓人的红色危险按钮 */
 let confirmResolve = null;
-function askConfirm(msg) {
+function askConfirm(msg, opts) {
+  opts = opts || {};
   return new Promise((resolve) => {
     confirmResolve = resolve;
     document.getElementById("confirmMsg").textContent = msg;
+    const okBtn = document.getElementById("btnConfirmOk");
+    const isDanger = opts.danger !== false;
+    okBtn.className = isDanger ? "ghost-btn danger" : "primary-btn";
+    okBtn.textContent = opts.okText || "确定";
     document.getElementById("confirmModal").hidden = false;
-    document.getElementById("btnConfirmOk").focus();
+    okBtn.focus();
   });
 }
 function settleConfirm(ok) {
@@ -11015,6 +11383,14 @@ function copyCloudCode() {
 
 /* 事件绑定 */
 document.getElementById("btnCloud").addEventListener("click", openCloud);
+/* v25.6：顶栏右上角锁形状态徽标点击直达云同步弹层 */
+const topLocalBadge = document.getElementById("localBadge");
+if (topLocalBadge) {
+  topLocalBadge.addEventListener("click", openCloud);
+  topLocalBadge.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCloud(); }
+  });
+}
 document.getElementById("btnCloudCancel").addEventListener("click", closeCloud);
 document.getElementById("btnCloudCancel2").addEventListener("click", closeCloud);
 document.getElementById("btnCloudCreate").addEventListener("click", createCloudGroup);
@@ -11263,7 +11639,8 @@ function renderRecoverList() {
 }
 const syncAllBtnRef = { fn: null };
 
-document.getElementById("btnRecover").addEventListener("click", openRecover);
+const btnRecoverEl = document.getElementById("btnRecover");
+if (btnRecoverEl) btnRecoverEl.addEventListener("click", openRecover);
 document.getElementById("btnRecoverClose").addEventListener("click", closeRecover);
 recoverModal.addEventListener("click", (e) => { if (e.target === recoverModal) closeRecover(); });
 
@@ -11308,6 +11685,8 @@ if (state.sync && state.sync.enabled) {
 writeBackup(state);
 /* 检测「数据疑似被清空」：本机为空但备份里有数据 → 主动提示恢复 */
 detectDataLoss();
+/* v25.6：新的一天首次打开记录台，若今天还没记睡眠则自动弹窗询问 */
+setTimeout(() => { if (typeof maybeOpenSleepModal === "function") maybeOpenSleepModal(); }, 180);
 
 /* 若本机业务数据为空、而最近一份备份里有数据，说明可能是异常清空，主动提醒 */
 function detectDataLoss() {
@@ -11631,7 +12010,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.5 · 2026-12-12");
+    add("版本", "v25.6 · 2026-12-12");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
