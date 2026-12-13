@@ -1177,68 +1177,46 @@ textarea.ta-auto {
 .pl-pin { width: 14px; height: 14px; flex: none; color: var(--accent-deep); display: grid; place-items: center; }
 .pl-pin svg { width: 14px; height: 14px; }
 
-/* ---------- 地点库：横向翻页卡片 ---------- */
+/* ---------- 地点库 / 管理高频词：纯横向翻页卡片（v25.10：彻底去掉上下滑动，每页 6 条完整展示不截断） ---------- */
 .pl-viewport {
   display: flex;
   overflow-x: auto;
-  overflow-y: hidden;
+  overflow-y: hidden !important;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
+  scroll-padding-left: 0;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;   /* 横滑到头不带着整页跑 */
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pinch-zoom;
   scrollbar-width: none;
-  margin: 2px 0 10px;
-  padding: 0;                     /* ★ v17：不留内边距，卡片 100% 正好一屏，翻页不错位 */
+  margin: 2px 0 8px;
+  padding: 0;
 }
 .pl-viewport::-webkit-scrollbar { display: none; }
-/* ★ v17：保证一定是「左右翻页」
-   - touch-action: pan-x 让手指只能横向滑，纵向的手势交给外层（不会在卡里上下滚）
-   - 桌面滚轮竖向滚动时，转换成横向翻页（由 JS 代理）
-   - 每张卡 flex:0 0 100%，保证一屏一张 */
-.pl-viewport {
-  touch-action: pan-x pinch-zoom;
-  scroll-snap-type: x mandatory;
-  overflow-y: hidden !important;
-}
-/* ★ v17：滚动容器有 4px 内边距，若卡片用 100% 会窄 4px，导致吸附后逐页错位；
-   这里用「视口宽度 - 内边距」精确卡住，保证一屏一张、翻页严丝合缝。 */
 .pl-page {
   flex: 0 0 100% !important;
   width: 100% !important;
   min-width: 100% !important;
   max-width: none !important;
-  box-sizing: border-box;
-}
-.pl-viewport { scroll-padding-left: 0; }
-/* 卡内地址多了以后，卡内单独可滚（不会撑破弹层） */
-/* 卡片高度固定为「视口高度」，超出部分在卡内滚动：保证一屏一页，不会把弹层撑成竖向长列表 */
-.pl-viewport { height: min(44vh, 340px); }
-.pl-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
-.pl-page .pl-grid::-webkit-scrollbar { width: 4px; }
-.pl-page .pl-grid::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
-.pl-page {
-  flex: 0 0 100%;
-  width: 100%;
-  min-width: 100%;            /* ★ v17：一定占满一屏，避免 padding 把宽度压掉 4px */
-  scroll-snap-align: center;
+  scroll-snap-align: start;
   scroll-snap-stop: always;
   padding: 0;
   box-sizing: border-box;
-  display: flex; flex-direction: column;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .pl-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
 }
 .pl-item {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 9px 4px;
+  padding: 7px 4px;
   border-bottom: 1px solid var(--line-soft);
-  min-height: 44px;              /* 手机上好点，手指够得着 */
+  min-height: 44px;
   box-sizing: border-box;
 }
 .pl-item:last-child { border-bottom: none; }
@@ -1250,15 +1228,17 @@ textarea.ta-auto {
 .pl-item .mg-del { width: 34px; height: 34px; }
 .pl-item .mg-del svg { width: 14px; height: 14px; }
 
-/* 弹层自身不滚：只有地址区在内部滚，标题 / 输入框 / 按钮永远在视野里 */
-#placeModal .modal {
-  overflow: hidden;
+#placeModal .modal,
+#manageModal .modal {
+  overflow-y: auto;
   display: flex; flex-direction: column;
-  max-height: min(78vh, 620px);
+  max-height: min(86vh, 660px);
 }
-#placeModal #plList { min-height: 120px; overflow-y: auto; }
 #placeModal .mg-add, #placeModal .mg-foot, #placeModal .pl-track,
-#placeModal .modal-sub, #placeModal h3 { flex: none; }
+#placeModal .modal-sub, #placeModal h3,
+#manageModal .mg-add, #manageModal .mg-foot, #manageModal .pl-track,
+#manageModal .modal-sub, #manageModal h3 { flex: none; }
+.pl-page-num { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; min-width: 32px; text-align: center; }
 
 .pl-track {
   display: flex; align-items: center; justify-content: center;
@@ -2911,11 +2891,11 @@ textarea.ta-auto {
         <span class="top-date" id="topDate"></span>
         <span class="top-clock" id="topClock"></span>
       </div>
-      <!-- v25.8：去掉右侧悬浮条和上翻/下翻，只留「到最新」「回首页」固定在顶栏 -->
+      <!-- v25.10：顶栏固定「到底部」「回首页」，与当天最新在上完全互补不重合 -->
       <div class="top-right">
-        <button class="top-act" id="btnToLatest" type="button" aria-label="跳到最新一条记录" title="一步到最新">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m7 14 5 5 5-5"/></svg>
-          <span>最新</span>
+        <button class="top-act" id="btnToLatest" type="button" aria-label="下滑到页面底部" title="下滑到底部">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span>到底部</span>
         </button>
         <button class="top-act icon-only" id="btnToTop" type="button" aria-label="回到首页顶部" title="回首页">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.9 12 3.6l8.8 7.3"/><path d="M5.6 9.7V20.2h12.8V9.7"/></svg>
@@ -3189,7 +3169,8 @@ textarea.ta-auto {
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
     <h3 id="mgTitle">管理高频词</h3>
     <p class="modal-sub">删除词条不会影响已有的历史记录</p>
-    <div id="mgList"></div>
+    <div class="pl-viewport" id="mgList"></div>
+    <div class="pl-track" id="mgTrack" hidden></div>
     <form class="mg-add" id="mgForm" autocomplete="off">
       <input id="mgInput" type="text" placeholder="新高频词，如「喝水」" maxlength="10">
       <button type="submit" class="add-btn" aria-label="添加高频词">+</button>
@@ -7077,9 +7058,8 @@ function openPlaces() {
 }
 function closePlaces() { placeModal.hidden = true; }
 
-/* 地点库：卡片横向翻页（左右滑 / 点箭头），不再上下拉长列表。
-   每张卡片里是若干地址，卡内可纵向滚动（地址再多也只在这张卡里滑）。 */
-const PL_PER_PAGE = 9; /* 每卡 9 个，3×3，手机上一屏放得下 */
+/* v25.10：地点库纯左右翻页 —— 每页 6 条完整展示，彻底告别上下滚动条与半行截断 */
+const PL_PER_PAGE = 6;
 
 function renderPlaces(keepPage) {
   const pages = Math.max(1, Math.ceil(state.places.length / PL_PER_PAGE));
@@ -7171,6 +7151,10 @@ function renderPlTrack(pages) {
     dots.appendChild(d);
   }
 
+  const num = document.createElement("span");
+  num.className = "pl-page-num";
+  num.textContent = (plPage + 1) + " / " + pages;
+
   const next = document.createElement("button");
   next.type = "button";
   next.className = "pl-nav";
@@ -7179,10 +7163,10 @@ function renderPlTrack(pages) {
   next.disabled = plPage >= pages - 1;
   next.addEventListener("click", () => scrollToPage(plPage + 1, true));
 
-  track.append(prev, dots, next);
+  track.append(prev, dots, num, next);
 }
 
-/* 滑到第 n 页（smooth=true 时带动画）；同时更新页码圆点 */
+/* 滑到第 n 页（smooth=true 时带动画）；同时更新页码圆点与页数 */
 function scrollToPage(n, smooth) {
   const pages = plList.querySelectorAll(".pl-page");
   if (!pages.length) return;
@@ -7191,6 +7175,8 @@ function scrollToPage(n, smooth) {
   plList.scrollTo({ left: n * plList.clientWidth, behavior: smooth ? "smooth" : "auto" });
   const dots = document.querySelectorAll("#plTrack .pl-dot");
   dots.forEach((d, i) => d.classList.toggle("on", i === n));
+  const num = document.querySelector("#plTrack .pl-page-num");
+  if (num) num.textContent = (n + 1) + " / " + pages.length;
   const navs = document.querySelectorAll("#plTrack .pl-nav");
   if (navs.length === 2) { navs[0].disabled = n <= 0; navs[1].disabled = n >= pages.length - 1; }
 }
@@ -7223,6 +7209,8 @@ plList.addEventListener("scroll", () => {
     document.querySelectorAll("#plTrack .pl-dot").forEach((d, i) => d.classList.toggle("on", i === n));
     const navs = document.querySelectorAll("#plTrack .pl-nav");
     const total = plList.querySelectorAll(".pl-page").length;
+    const num = document.querySelector("#plTrack .pl-page-num");
+    if (num) num.textContent = (n + 1) + " / " + total;
     if (navs.length === 2) { navs[0].disabled = n <= 0; navs[1].disabled = n >= total - 1; }
   }, 120);
 }, { passive: true });
@@ -7233,6 +7221,7 @@ function addPlace(name) {
   if (state.places.some(p => p.name === n)) { toast("这个地址已经在了"); return null; }
   const p = { id: uid(), name: n };
   state.places.push(p);
+  plPage = Math.max(0, Math.ceil(state.places.length / PL_PER_PAGE) - 1);
   saveState();
   renderPlaces();
   return p;
@@ -8398,55 +8387,57 @@ if (sleepModal) {
 }
 renderSleepQuick();
 
-/* ---------- v25.8：顶栏固定「到最新」「回首页」（已去掉右侧悬浮条和上翻/下翻） ---------- */
+/* ---------- v25.10：顶栏固定「到底部」「回首页」（两按钮互补不重合） ---------- */
 const btnToTop    = document.getElementById("btnToTop");
 const btnToLatest = document.getElementById("btnToLatest");
 
 function fabRefresh() {}
 
-/* v25.6：当天时间线「最新在上」，最新一条就是时间线第一条 .tl-item */
-function jumpToLatest() {
-  const tl = document.getElementById("timeline");
-  const rows = tl ? tl.querySelectorAll(".tl-item") : [];
-  const newest = rows.length ? rows[0] : null;
-  if (!newest) { toast("今天还没有记录"); return; }
-  newest.scrollIntoView({ block: "center", behavior: "auto" });
-  newest.classList.remove("enter");
-  void newest.offsetWidth;
-  newest.classList.add("enter");
-  setTimeout(() => newest.classList.remove("enter"), 1300);
-  toast("已到最新一条");
+/* v25.10：一键下滑到当前页面最底部（看当天最早记录 / 历史 / 备忘底部都适用） */
+function scrollToBottom() {
+  const y = window.scrollY || document.documentElement.scrollTop || 0;
+  const h = window.innerHeight || 640;
+  const sh = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+  if (y + h >= sh - 8) { toast("已经在最下面了"); return; }
+  window.scrollTo({ top: sh, behavior: "smooth" });
 }
 
+/* 保留兼容函数名 */
+function jumpToLatest() { scrollToBottom(); }
+
 if (btnToLatest) {
-  btnToLatest.addEventListener("click", () => {
-    const notHome = (document.body.dataset.view || "record") !== "record";
-    if (notHome) { location.hash = "#/record"; setTimeout(jumpToLatest, 140); }
-    else jumpToLatest();
-  });
+  btnToLatest.addEventListener("click", scrollToBottom);
 }
 if (btnToTop) {
   btnToTop.addEventListener("click", () => {
     const notHome = (document.body.dataset.view || "record") !== "record";
     const y = window.scrollY || document.documentElement.scrollTop || 0;
     if (!notHome && y <= 8) { toast("已经在首页最上面了"); return; }
-    if (notHome) location.hash = "#/record";
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 80);
+    if (notHome) {
+      location.hash = "#/record";
+      setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 80);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   });
 }
 
 /* ============================================================
-   管理高频词弹层
+   管理高频词弹层（v25.10：纯左右翻页，每页 6 条，无上下滑动）
    ============================================================ */
 const manageModal = document.getElementById("manageModal");
 const mgList = document.getElementById("mgList");
+const mgTrack = document.getElementById("mgTrack");
 const mgForm = document.getElementById("mgForm");
 const mgInput = document.getElementById("mgInput");
 const btnReset = document.getElementById("btnReset");
 const btnCloseMg = document.getElementById("btnCloseMg");
 
+const MG_PER_PAGE = 6;
+let mgPage = 0;
+
 function openManage() {
+  mgPage = 0;
   renderManage();
   manageModal.hidden = false;
   mgInput.focus();
@@ -8454,11 +8445,122 @@ function openManage() {
 
 function closeManage() { manageModal.hidden = true; }
 
+function renderMgTrack(pages) {
+  if (!mgTrack) return;
+  if (pages <= 1) { mgTrack.hidden = true; mgTrack.innerHTML = ""; return; }
+  mgTrack.hidden = false;
+  mgTrack.innerHTML = "";
+  const prev = document.createElement("button");
+  prev.type = "button";
+  prev.className = "pl-nav";
+  prev.setAttribute("aria-label", "上一页高频词");
+  prev.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6-6 6 6 6"/></svg>';
+  prev.disabled = mgPage <= 0;
+  prev.addEventListener("click", () => scrollMgPage(mgPage - 1, true));
+
+  const dots = document.createElement("div");
+  dots.className = "pl-dots";
+  for (let i = 0; i < pages; i++) {
+    const d = document.createElement("button");
+    d.type = "button";
+    d.className = "pl-dot" + (i === mgPage ? " on" : "");
+    d.setAttribute("aria-label", "第 " + (i + 1) + " 页高频词");
+    d.addEventListener("click", () => scrollMgPage(i, true));
+    dots.appendChild(d);
+  }
+
+  const num = document.createElement("span");
+  num.className = "pl-page-num";
+  num.textContent = (mgPage + 1) + " / " + pages;
+
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "pl-nav";
+  next.setAttribute("aria-label", "下一页高频词");
+  next.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m10 6 6 6-6 6"/></svg>';
+  next.disabled = mgPage >= pages - 1;
+  next.addEventListener("click", () => scrollMgPage(mgPage + 1, true));
+
+  mgTrack.append(prev, dots, num, next);
+}
+
+let mgProgUntil = 0;
+
+function scrollMgPage(n, smooth) {
+  const pages = mgList.querySelectorAll(".pl-page");
+  if (!pages.length) return;
+  n = Math.max(0, Math.min(n, pages.length - 1));
+  mgPage = n;
+  clearTimeout(mgScrollTimer);
+  mgProgUntil = Date.now() + (smooth ? 380 : 200);
+  if (smooth) mgList.scrollTo({ left: n * mgList.clientWidth, behavior: "smooth" });
+  else mgList.scrollLeft = n * mgList.clientWidth;
+  document.querySelectorAll("#mgTrack .pl-dot").forEach((d, i) => d.classList.toggle("on", i === n));
+  const num = document.querySelector("#mgTrack .pl-page-num");
+  if (num) num.textContent = (n + 1) + " / " + pages.length;
+  const navs = document.querySelectorAll("#mgTrack .pl-nav");
+  if (navs.length === 2) { navs[0].disabled = n <= 0; navs[1].disabled = n >= pages.length - 1; }
+}
+
+let mgScrollTimer = null;
+if (mgList) {
+  mgList.addEventListener("scroll", () => {
+    if (Date.now() < mgProgUntil) return;
+    clearTimeout(mgScrollTimer);
+    mgScrollTimer = setTimeout(() => {
+      if (Date.now() < mgProgUntil) return;
+      const w = mgList.clientWidth || 1;
+      const n = Math.round(mgList.scrollLeft / w);
+      const total = mgList.querySelectorAll(".pl-page").length;
+      if (n === mgPage || n < 0 || n >= total) return;
+      mgPage = n;
+      document.querySelectorAll("#mgTrack .pl-dot").forEach((d, i) => d.classList.toggle("on", i === n));
+      const num = document.querySelector("#mgTrack .pl-page-num");
+      if (num) num.textContent = (n + 1) + " / " + total;
+      const navs = document.querySelectorAll("#mgTrack .pl-nav");
+      if (navs.length === 2) { navs[0].disabled = n <= 0; navs[1].disabled = n >= total - 1; }
+    }, 100);
+  }, { passive: true });
+  let mgWheelTimer = null;
+  mgList.addEventListener("wheel", (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    clearTimeout(mgWheelTimer);
+    mgWheelTimer = setTimeout(() => scrollMgPage(mgPage + (e.deltaY > 0 ? 1 : -1), true), 40);
+  }, { passive: false });
+}
+document.addEventListener("keydown", (e) => {
+  if (manageModal.hidden) return;
+  if (e.key === "ArrowLeft") { e.preventDefault(); scrollMgPage(mgPage - 1, true); }
+  if (e.key === "ArrowRight") { e.preventDefault(); scrollMgPage(mgPage + 1, true); }
+});
+
 function renderManage() {
-  /* 词条列表（v25.9：去掉多余颜色配置，只留名称/次数/上下排序/删除） */
+  /* 词条列表（v25.10：纯左右翻页，每页 6 条，彻底告别上下长滚动把添加框挤出屏幕） */
   mgList.innerHTML = "";
-  if (state.words.length) {
-    state.words.forEach((w, idx) => {
+  if (!state.words.length) {
+    const p = document.createElement("p");
+    p.style.cssText = "font-size:13px;color:var(--text-3);padding:10px 4px;text-align:center;width:100%";
+    p.textContent = "还没有高频词，在下方添加一个吧";
+    mgList.appendChild(p);
+    renderMgTrack(0);
+    return;
+  }
+
+  const pages = Math.max(1, Math.ceil(state.words.length / MG_PER_PAGE));
+  if (mgPage >= pages) mgPage = pages - 1;
+  if (mgPage < 0) mgPage = 0;
+
+  for (let p = 0; p < pages; p++) {
+    const card = document.createElement("div");
+    card.className = "pl-page";
+    card.dataset.page = String(p);
+    const grid = document.createElement("div");
+    grid.className = "pl-grid";
+
+    const start = p * MG_PER_PAGE;
+    state.words.slice(start, start + MG_PER_PAGE).forEach((w, offset) => {
+      const idx = start + offset;
       const cnt = state.records.filter(r => r.wordId === w.id).length;
       const row = document.createElement("div");
       row.className = "mg-row";
@@ -8477,6 +8579,7 @@ function renderManage() {
         const tmp = state.words[idx];
         state.words[idx] = state.words[j];
         state.words[j] = tmp;
+        mgPage = Math.floor(j / MG_PER_PAGE); /* 跨页移动时自动跟随到目标页 */
         saveState();
         renderWords();
         renderManage();
@@ -8510,14 +8613,13 @@ function renderManage() {
       });
 
       row.append(name, c, up, dn, del);
-      mgList.appendChild(row);
+      grid.appendChild(row);
     });
-  } else {
-    const p = document.createElement("p");
-    p.style.cssText = "font-size:13px;color:var(--text-3);padding:6px 4px 2px";
-    p.textContent = "还没有高频词，在下方添加一个吧";
-    mgList.appendChild(p);
+    card.appendChild(grid);
+    mgList.appendChild(card);
   }
+  renderMgTrack(pages);
+  requestAnimationFrame(() => scrollMgPage(mgPage, false));
 }
 
 mgForm.addEventListener("submit", (e) => {
@@ -8526,6 +8628,7 @@ mgForm.addEventListener("submit", (e) => {
   if (!text) return;
   if (state.words.some(w => w.text === text)) { toast("这个词已经在了"); return; }
   state.words.push({ id: uid(), text, color: MORANDI[0].hex });
+  mgPage = Math.max(0, Math.ceil(state.words.length / MG_PER_PAGE) - 1);
   mgInput.value = "";
   saveState();
   renderWords();
@@ -10448,7 +10551,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.9 · 2026-12-13");
+    add("版本", "v25.10 · 2026-12-13");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
