@@ -1,7 +1,7 @@
 {
   "name": "每日记录",
   "short_name": "记录",
-  "description": "高频词记录、待办清单、比赛信息与健康数据的本地工作台",
+  "description": "高频词记录、待办清单与健康数据的本地工作台",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -46,11 +46,6 @@
       "name": "记一条",
       "short_name": "记一条",
       "url": "./index.html#/record"
-    },
-    {
-      "name": "比赛信息",
-      "short_name": "比赛",
-      "url": "./index.html#/comps"
     },
     {
       "name": "健康数据",

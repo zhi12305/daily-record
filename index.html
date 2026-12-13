@@ -2638,15 +2638,34 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 .sleep-modal-switch input { width: 16px; height: 16px; accent-color: var(--accent); }
 
 .carry-todos {
-  margin: 0 0 10px;
-  padding: 9px 11px;
+  margin: 0 0 8px;
+}
+.carry-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1px dashed var(--line);
+  font-size: 12px;
+  color: var(--text-3);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.carry-toggle:hover { background: var(--surface-soft); color: var(--text-2); }
+.carry-toggle .ct-badge { color: var(--accent-deep); font-weight: 600; }
+.carry-panel {
+  margin-top: 6px;
+  padding: 8px 11px;
   border-radius: 12px;
   background: var(--surface-soft);
   border: 1px solid var(--line-soft);
 }
-.carry-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
-.carry-head button { font-size: 12px; color: var(--accent-deep); }
-.carry-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13.5px; }
+.carry-head { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--text-3); margin-bottom: 4px; }
+.carry-head button { font-size: 11.5px; color: var(--accent-deep); }
+.carry-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 13px; }
 .carry-item .ct-txt { flex: 1; min-width: 0; word-break: break-word; }
 .carry-item .ct-day { font-size: 11px; color: var(--text-3); flex: none; }
 
@@ -2928,10 +2947,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6h10M9.5 12h10M9.5 18h10"/><path d="m3.5 6 1.2 1.2L7 5.6M3.5 12l1.2 1.2L7 11.6M3.5 18l1.2 1.2L7 17.6"/></svg>
         <span class="label">待办清单</span>
       </a>
-      <a class="nav-item" href="#/comps" data-view="comps" title="比赛信息">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v4.5a5 5 0 0 1-10 0Z"/><path d="M17 5.5h2.2a1.8 1.8 0 0 1 0 3.6H17M7 5.5H4.8a1.8 1.8 0 0 0 0 3.6H7"/></svg>
-        <span class="label">比赛信息</span>
-      </a>
       <a class="nav-item" href="#/health" data-view="health" title="健康数据">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.6 4 10.2A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.6c0 5.4-8 10.3-8 10.3Z"/><path d="m8.6 13.2 1.9-2.2 1.7 1.9 2.3-3.4"/></svg>
         <span class="label">健康数据</span>
@@ -3035,13 +3050,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
           <span class="sb-act" id="sleepBarAct">现在记</span>
         </button>
         <div class="word-row" id="wordRow"></div>
-        <div class="combo-bar" id="comboBar" hidden>
-          <div class="combo-chips" id="comboChips"></div>
-          <div class="combo-foot">
-            <span class="combo-hint">组合模式：点选多个高频词，合成一条记录（已选 <b id="comboCount">0</b>）</span>
-            <button type="button" class="primary-btn" id="btnComboGen" disabled>确认生成</button>
-          </div>
-        </div>
         <form class="note-add has-clock" id="noteForm" autocomplete="off">
           <!-- v25.3：输入框独占一行（长句子才看得见前半段），「现在 / 期间」退到下面一排 -->
           <div class="na-main">
@@ -3135,12 +3143,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 
         <div class="cat-row" id="catRow"><span class="lbl">分类</span></div>
 
-        <!-- v25：钱迹 CSV 导入（晚上把当天账单导进来，不用手动记两遍） -->
-        <div class="lg-qj">
-          <button type="button" class="ghost-btn" id="btnQjImport">⇩ 从钱迹导入</button>
-          <span class="lg-qj-hint">钱迹里记过的账，导进来对一遍</span>
-        </div>
-
         <!-- v25.6：记账提醒开关与触发词从「复盘」搬回「记账」页，用折叠区不占首屏 -->
         <details class="lg-prompt-cfg" id="lgPromptCfg">
           <summary><span>记账弹窗提醒设置</span><span class="count" id="lgPromptCfgState"></span></summary>
@@ -3155,24 +3157,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
         </details>
 
         <div class="lg-list" id="ledgerList"></div>
-      </div>
-    </section>
-
-    <!-- 视图四：比赛信息 -->
-    <section class="view" id="view-comps">
-      <header class="view-head">
-        <h2>比赛信息</h2>
-        <div class="head-right">
-          <span class="count" id="compCount"></span>
-        </div>
-      </header>
-      <div class="card">
-        <form class="comp-fetch" id="compUrlForm" autocomplete="off">
-          <textarea id="compUrlInput" class="pill-input ta-auto ta-enter" rows="1" placeholder="粘贴比赛官网 / 报名页链接…" maxlength="300"></textarea>
-          <button type="submit" class="primary-btn" id="btnCompFetch">抓取</button>
-        </form>
-        <p class="comp-fetch-tip">回车尝试读取页面，自动提取名称与报名截止时间；抓不到时 <button type="button" id="btnCompPaste">粘贴页面文字</button> 同样能提取，之后都能手动改。也可以 <button type="button" id="btnCompManual">手动填写</button>。</p>
-        <div id="compList"></div>
       </div>
     </section>
 
@@ -3430,37 +3414,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
   </div>
 </div>
 
-<!-- 组合记录确认弹层 -->
-<div class="modal-mask" id="comboModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="comboTitle">
-    <h3 id="comboTitle">确认组合记录</h3>
-    <div class="combo-preview" id="comboPreview"></div>
-    <div class="edit-time">
-      <div class="edit-field">
-        <span class="lbl">日期</span>
-        <input id="comboDate" type="date">
-      </div>
-      <div class="edit-field">
-        <span class="lbl">时间</span>
-        <div class="tp-wrap" data-timefield>
-          <input id="comboTime" class="tp-native" type="time" tabindex="-1" aria-hidden="true">
-          <button type="button" class="tp-trigger" data-tp-open>--:--</button>
-        </div>
-      </div>
-    </div>
-    <div class="edit-field">
-      <span class="lbl">补充（可选）</span>
-      <textarea id="comboNote" class="ta-modal ta-sm" rows="1" placeholder="如：一共花了 15 分钟" maxlength="30" autocomplete="off"></textarea>
-    </div>
-    <div class="mg-foot">
-      <button class="ghost-btn" id="btnComboCancel">取消</button>
-      <div class="foot-right">
-        <button class="primary-btn" id="btnComboConfirm">确认生成</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- 识别地址（地点库）管理弹层 -->
 <div class="modal-mask" id="placeModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="plTitle">
@@ -3553,66 +3506,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
     <div class="mg-foot">
       <button class="ghost-btn" id="btnCatDefault">恢复默认</button>
       <button class="ghost-btn" id="btnCatClose">完成</button>
-    </div>
-  </div>
-</div>
-
-<!-- 添加 / 编辑比赛弹层 -->
-<div class="modal-mask" id="compModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="compTitle">
-    <h3 id="compTitle">添加比赛</h3>
-    <p class="modal-sub">识别不准没关系，随时可以手动改</p>
-    <div class="edit-field">
-      <span class="lbl">比赛名称</span>
-      <textarea id="compName" class="ta-modal ta-sm" rows="1" maxlength="40" autocomplete="off" placeholder="如：2026 校园马拉松"></textarea>
-    </div>
-    <div class="edit-field">
-      <span class="lbl">官网链接（可选）</span>
-      <textarea id="compUrl" class="ta-modal ta-sm" rows="1" maxlength="300" autocomplete="off" placeholder="https://…"></textarea>
-    </div>
-    <div class="edit-time">
-      <div class="edit-field">
-        <span class="lbl">报名截止日期</span>
-        <input id="compDeadline" type="date">
-      </div>
-      <div class="edit-field">
-        <span class="lbl">海报（可选）</span>
-        <div class="poster-row">
-          <span class="poster-thumb" id="compPosterThumb">无图</span>
-          <button type="button" class="ghost-btn" id="btnCompPoster">选择图片</button>
-          <button type="button" class="ghost-btn danger" id="btnCompPosterDel" hidden>移除</button>
-        </div>
-        <input type="file" id="compPosterFile" accept="image/*" hidden>
-      </div>
-    </div>
-    <div class="edit-field">
-      <span class="lbl">备注（可选）</span>
-      <textarea id="compNote" class="ta-modal ta-sm" rows="1" maxlength="30" autocomplete="off" placeholder="如：团体报名 5 人"></textarea>
-    </div>
-    <div class="mg-foot">
-      <button class="ghost-btn danger" id="btnCompDelete" hidden>删除</button>
-      <div class="foot-right">
-        <button class="ghost-btn" id="btnCompCancel">取消</button>
-        <button class="primary-btn" id="btnCompSave">保存</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 粘贴页面文字提取弹层 -->
-<div class="modal-mask" id="compPasteModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
-    <h3 id="pasteTitle">粘贴页面文字</h3>
-    <p class="modal-sub">从报名页复制一段文字（含「报名截止」附近内容最佳），自动提取名称和截止时间</p>
-    <div class="edit-field">
-      <textarea id="compPasteText" rows="7" maxlength="4000" placeholder="把网页内容粘贴到这里…"></textarea>
-    </div>
-    <div class="mg-foot">
-      <span class="count" id="pasteHint"></span>
-      <div class="foot-right">
-        <button class="ghost-btn" id="btnPasteCancel">取消</button>
-        <button class="primary-btn" id="btnPasteExtract">提取并填入</button>
-      </div>
     </div>
   </div>
 </div>
@@ -3787,26 +3680,6 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 </div>
 
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
-
-<!-- v25：钱迹 CSV 导入弹窗 —— 只新增去重，确认后才写入 -->
-<div class="modal-mask" id="qjModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qjTitle">
-    <h3 id="qjTitle">从钱迹导入</h3>
-    <p class="modal-sub">钱迹 → 我的 → 设置·关于 → 数据导出，格式选 Excel 或 JSON 都行；存到手机里，再回来选这个文件。只补新账，不会覆盖你已经记的。</p>
-    <button type="button" class="ghost-btn wide-btn" id="qjPick">选择账单文件（Excel / JSON / CSV）</button>
-    <input type="file" id="qjFile" accept=".csv,.xlsx,.xls,.json,.txt,text/csv,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-    <details class="qj-paste">
-      <summary>选不到文件？直接粘贴 CSV 内容</summary>
-      <textarea id="qjText" rows="4" placeholder="把 CSV 里的内容整段粘贴进来…" spellcheck="false"></textarea>
-      <button type="button" class="ghost-btn" id="qjParseText">解析这段内容</button>
-    </details>
-    <div class="qj-preview" id="qjPreview" hidden></div>
-    <div class="mg-foot">
-      <button type="button" class="ghost-btn" id="qjCancel">取消</button>
-      <button type="button" class="primary-btn" id="qjDo" disabled>导入</button>
-    </div>
-  </div>
-</div>
 
 <script>
 "use strict";
@@ -4468,7 +4341,7 @@ document.getElementById("btnCollapse").addEventListener("click", () => {
   applySidebar();
 });
 
-const VIEWS = ["record", "history", "memo", "ledger", "todo", "comps", "health", "review", "canteen"];
+const VIEWS = ["record", "history", "memo", "ledger", "todo", "health", "review", "canteen"];
 function route() {
   const v = (location.hash || "").replace(/^#\/?/, "");
   const name = VIEWS.includes(v) ? v : "record";
@@ -4487,7 +4360,6 @@ function route() {
   if (name === "history") renderHistory();
   if (name === "memo") renderMemos();
   if (name === "todo") renderTodos();
-  if (name === "comps") renderComps();
   if (name === "health") renderHealth();
   /* v24：复盘 + 食堂饭菜 */
   if (name === "review") renderReview();
@@ -4550,98 +4422,9 @@ setInterval(() => { if (typeof renderSpanBar === "function") renderSpanBar(); },
 const wordRow = document.getElementById("wordRow");
 const timelineEl = document.getElementById("timeline");
 
-/* ---------- V3.0 组合模式：多选高频词 → 确认页 → 一条组合记录 ---------- */
-let comboMode = false;
-let comboSel = []; /* [{id, text, color}] */
-const comboBar = document.getElementById("comboBar");
-const comboChips = document.getElementById("comboChips");
-const comboCount = document.getElementById("comboCount");
-const btnComboGen = document.getElementById("btnComboGen");
-
-function setComboMode(on) {
-  comboMode = on;
-  if (!on) comboSel = [];
-  comboBar.hidden = !on;
-  renderWords();
-  renderComboBar();
-}
-
-function toggleComboWord(w) {
-  const i = comboSel.findIndex(x => x.id === w.id);
-  if (i >= 0) comboSel.splice(i, 1);
-  else comboSel.push({ id: w.id, text: w.text, color: w.color });
-  renderWords();
-  renderComboBar();
-}
-
-function renderComboBar() {
-  comboChips.innerHTML = "";
-  comboSel.forEach((w, i) => {
-    const chip = document.createElement("span");
-    chip.className = "combo-chip";
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    dot.style.background = w.color;
-    const label = document.createElement("span");
-    label.textContent = w.text;
-    const x = document.createElement("button");
-    x.type = "button";
-    x.setAttribute("aria-label", "移除 " + w.text);
-    x.textContent = "×";
-    x.addEventListener("click", () => { comboSel.splice(i, 1); renderWords(); renderComboBar(); });
-    chip.append(dot, label, x);
-    comboChips.appendChild(chip);
-  });
-  comboCount.textContent = comboSel.length;
-  btnComboGen.disabled = comboSel.length < 2;
-}
-
-/* 确认页：默认当前时间，可改日期/时间、可补一句备注 */
-const comboModal = document.getElementById("comboModal");
-btnComboGen.addEventListener("click", () => {
-  if (comboSel.length < 2) return;
-  const d = new Date();
-  document.getElementById("comboDate").value = dayKey(d.getTime());
-  document.getElementById("comboTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
-  document.getElementById("comboNote").value = "";
-  const prev = document.getElementById("comboPreview");
-  prev.innerHTML = "";
-  comboSel.forEach((w, i) => {
-    if (i > 0) {
-      const plus = document.createElement("span");
-      plus.className = "plus";
-      plus.textContent = "+";
-      prev.appendChild(plus);
-    }
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    dot.style.background = w.color;
-    const label = document.createElement("span");
-    label.textContent = w.text;
-    prev.append(dot, label);
-  });
-  comboModal.hidden = false;
-});
-document.getElementById("btnComboCancel").addEventListener("click", () => { comboModal.hidden = true; });
-comboModal.addEventListener("click", (e) => { if (e.target === comboModal) comboModal.hidden = true; });
-document.getElementById("btnComboConfirm").addEventListener("click", () => {
-  const dateVal = document.getElementById("comboDate").value;
-  const timeVal = document.getElementById("comboTime").value;
-  if (!dateVal || !timeVal) { toast("请选择日期和时间"); return; }
-  const ts = dayTimeToTs(dateVal, timeVal);
-  if (!isFinite(ts)) { toast("时间格式不正确"); return; }
-  const note = document.getElementById("comboNote").value.trim();
-  const text = comboSel.map(w => w.text).join("、") + (note ? "（" + note + "）" : "");
-  pushRecord({ wordId: "", wordText: text, color: comboSel[0].color, combo: true, ts });
-  comboModal.hidden = true;
-  setComboMode(false);
-  toast("已生成组合记录");
-});
-
 function renderWords() {
   wordRow.innerHTML = "";
-  /* v25.6：保持固定顺序不自动跳位（保护拇指肌肉记忆，想调顺序去「管理」里上下挪）；
-     仍保留今天用过的字重微调和累计次数提示。 */
+  /* v25.6 / v25.7：保持固定顺序不自动跳位，去掉低频的「组合」和重复的「管理」芯片，一键点词即记 */
   const todayK = dayKey(Date.now());
   const cntToday = {}, cntAll = {};
   state.records.forEach(r => {
@@ -4652,7 +4435,7 @@ function renderWords() {
 
   state.words.forEach(w => {
     const btn = document.createElement("button");
-    btn.className = "word-btn" + (comboSel.some(x => x.id === w.id) ? " sel" : "");
+    btn.className = "word-btn";
     btn.style.setProperty("--wc", w.color);
     btn.dataset.id = w.id;
     if (cntToday[w.id]) btn.classList.add("hot");
@@ -4665,24 +4448,9 @@ function renderWords() {
     label.textContent = w.text;
 
     btn.append(dot, label);
-    btn.addEventListener("click", () => {
-      if (comboMode) {
-        toggleComboWord(w);
-      } else {
-        addRecord(w);
-      }
-    });
+    btn.addEventListener("click", () => addRecord(w));
     wordRow.appendChild(btn);
   });
-
-  /* v25.6：去掉与页头重复的「管理」芯片，只保留「组合」入口 */
-  const cb = document.createElement("button");
-  cb.className = "word-btn manage" + (comboMode ? " sel" : "");
-  cb.id = "btnComboMode";
-  cb.textContent = comboMode ? "退出组合" : "组合";
-  cb.title = "组合模式：连续点选多个高频词，合成一条记录";
-  cb.addEventListener("click", () => setComboMode(!comboMode));
-  wordRow.appendChild(cb);
 
   /* 词不多时不该有渐隐（那是「还有更多」的暗示） */
   wordRow.classList.remove("no-fade");
@@ -5322,7 +5090,8 @@ function buildSpanInnerMove(sp, inner) {
   return wrap;
 }
 
-/* v25.6：首页顶部往日未完待办提示条 —— 昨天没做完的待办不再凭空消失 */
+/* v25.7：往日未完待办默认收成一条极轻的折叠提醒条，不挡记录、也不会误认成今天刚记的待办 */
+let carryExpanded = false;
 function renderCarryTodos() {
   const box = document.getElementById("carryTodos");
   if (!box) return;
@@ -5334,20 +5103,34 @@ function renderCarryTodos() {
       const db = todoStatusOf(b) === "doing" ? 0 : 1;
       return da - db || (b.createdAt || 0) - (a.createdAt || 0);
     });
-  if (!pending.length) { box.hidden = true; box.innerHTML = ""; return; }
+  if (!pending.length) { carryExpanded = false; box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   box.innerHTML = "";
+
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "carry-toggle";
+  toggle.setAttribute("aria-expanded", carryExpanded ? "true" : "false");
+  toggle.innerHTML = '<span>往日还有 <span class="ct-badge">' + pending.length + '</span> 项未完待办</span><span>' + (carryExpanded ? "收起 ▴" : "点此查看 ▾") + "</span>";
+  toggle.addEventListener("click", () => { carryExpanded = !carryExpanded; renderCarryTodos(); });
+  box.appendChild(toggle);
+
+  if (!carryExpanded) return;
+
+  const panel = document.createElement("div");
+  panel.className = "carry-panel";
   const head = document.createElement("div");
   head.className = "carry-head";
   const title = document.createElement("span");
-  title.textContent = "往日未完待办（" + pending.length + "）";
+  title.textContent = "以下都是以前没做完的（不是今天记的）";
   const more = document.createElement("button");
   more.type = "button";
-  more.textContent = "全部待办 →";
+  more.textContent = "去待办清单 →";
   more.addEventListener("click", () => { location.hash = "#/todo"; });
   head.append(title, more);
-  box.appendChild(head);
-  pending.slice(0, 3).forEach(t => {
+  panel.appendChild(head);
+
+  pending.slice(0, 5).forEach(t => {
     const st = todoStatusOf(t);
     const row = document.createElement("div");
     row.className = "carry-item st-" + st;
@@ -5372,8 +5155,9 @@ function renderCarryTodos() {
     pill.addEventListener("click", () => toggleTodo(t.id));
     pill.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); } });
     row.append(mark, txt, dayEl, pill);
-    box.appendChild(row);
+    panel.appendChild(row);
   });
+  box.appendChild(panel);
 }
 
 function renderTimeline(flashId) {
@@ -7355,9 +7139,10 @@ plForm.addEventListener("submit", (e) => {
   toast("已添加地址「" + p.name + "」");
 });
 
-document.getElementById("btnPlDefault").addEventListener("click", (e) => {
+document.getElementById("btnPlDefault").addEventListener("click", async (e) => {
   if (e) e.preventDefault();
   if (e) e.stopPropagation();
+  if (!(await askConfirm("恢复默认地址会替换掉你自定义的识别地址（已有历史记录不受影响），确定恢复？"))) return;
   const before = state.places.map(p => p.name).join("、");
   pushUndo("恢复默认地址");
   state.places = defaultState().places;
@@ -7501,190 +7286,7 @@ function setNoPlace(recId) {
 document.getElementById("btnPickCancel").addEventListener("click", closePick);
 pickModal.addEventListener("click", (e) => { if (e.target === pickModal) closePick(); });
 
-/* ============================================================
-   V2 模块四：比赛信息（链接抓取 / 粘贴提取 / 手动填写）
-   ============================================================ */
-const compListEl = document.getElementById("compList");
-const compCountEl = document.getElementById("compCount");
-const compModal = document.getElementById("compModal");
-const compPasteModal = document.getElementById("compPasteModal");
-const compUrlInput = document.getElementById("compUrlInput");
-const compPosterFile = document.getElementById("compPosterFile");
-const compPosterThumb = document.getElementById("compPosterThumb");
-const btnCompFetch = document.getElementById("btnCompFetch");
-let compEditId = null;
-let compPosterDraft = "";
-
-/* 日期差（按自然天）：deadline - 今天 */
-function daysUntil(dateStr) {
-  if (!dateStr) return null;
-  const t = new Date(); t.setHours(0, 0, 0, 0);
-  const d = new Date(dateStr + "T00:00:00");
-  return Math.round((d.getTime() - t.getTime()) / 86400000);
-}
-
-function fmtDateCN(dateStr) {
-  const [y, m, dd] = dateStr.split("-").map(Number);
-  const d = new Date(y, m - 1, dd);
-  const head = y === new Date().getFullYear() ? "" : y + "年";
-  return head + m + "月" + dd + "日 周" + WEEK[d.getDay()];
-}
-
-function countdownText(n) {
-  if (n === null) return "未设截止";
-  if (n < 0) return "已截止";
-  if (n === 0) return "今天截止";
-  return "还剩 " + n + " 天";
-}
-
-function renderComps() {
-  compListEl.innerHTML = "";
-  compCountEl.textContent = state.comps.length ? state.comps.length + " 个" : "";
-
-  if (!state.comps.length) {
-    compListEl.appendChild(emptyState("还没有比赛", "粘贴报名链接自动抓取，或手动填写一个"));
-    return;
-  }
-
-  const dated = state.comps.filter(c => validDate(c.deadline));
-  const active = dated.filter(c => daysUntil(c.deadline) >= 0).sort((a, b) => (a.deadline < b.deadline ? -1 : 1));
-  const expired = dated.filter(c => daysUntil(c.deadline) < 0).sort((a, b) => (a.deadline > b.deadline ? -1 : 1));
-  const undated = state.comps.filter(c => !validDate(c.deadline));
-
-  const sec = (title, list) => {
-    if (!list.length) return;
-    const h = document.createElement("div");
-    h.className = "comp-sec";
-    h.textContent = title + " · " + list.length;
-    const line = document.createElement("span");
-    line.className = "line";
-    h.appendChild(line);
-    compListEl.appendChild(h);
-
-    const grid = document.createElement("div");
-    grid.className = "comp-grid";
-    list.forEach(c => grid.appendChild(buildCompCard(c)));
-    compListEl.appendChild(grid);
-  };
-
-  sec("报名中", active);
-  sec("已截止（归档保留）", expired);
-  sec("待补充截止日期", undated);
-}
-
-function buildCompCard(c) {
-  const card = document.createElement("div");
-  card.className = "comp-card";
-  card.dataset.id = c.id;
-
-  const days = validDate(c.deadline) ? daysUntil(c.deadline) : null;
-  if (days !== null && days >= 0 && days <= 3) card.classList.add("urgent");
-  if (days !== null && days < 0) card.classList.add("expired");
-
-  if (c.poster) {
-    const img = document.createElement("img");
-    img.className = "comp-poster";
-    img.src = c.poster;
-    img.alt = "";
-    img.loading = "lazy";
-    card.appendChild(img);
-  }
-
-  const name = document.createElement("div");
-  name.className = "comp-name";
-  if (c.url) {
-    const a = document.createElement("a");
-    a.href = c.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.textContent = c.name;
-    name.appendChild(a);
-  } else {
-    name.textContent = c.name;
-  }
-
-  const meta = document.createElement("div");
-  meta.className = "comp-meta";
-  const dl = document.createElement("span");
-  dl.className = "comp-deadline";
-  dl.textContent = c.deadline ? "截止 " + fmtDateCN(c.deadline) : "未设截止日期";
-  const cnt = document.createElement("span");
-  cnt.className = "comp-count";
-  cnt.textContent = countdownText(days);
-  meta.append(dl, cnt);
-  card.append(name, meta);
-
-  if (c.note) {
-    const note = document.createElement("div");
-    note.className = "comp-note";
-    note.textContent = c.note;
-    card.appendChild(note);
-  }
-
-  const acts = document.createElement("div");
-  acts.className = "comp-acts";
-  const edit = document.createElement("button");
-  edit.type = "button";
-  edit.className = "comp-act";
-  edit.textContent = "编辑";
-  edit.addEventListener("click", () => openComp(c.id));
-  const del = document.createElement("button");
-  del.type = "button";
-  del.className = "comp-act danger";
-  del.textContent = "删除";
-  del.addEventListener("click", () => deleteComp(c.id));
-  acts.append(edit, del);
-  card.appendChild(acts);
-
-  return card;
-}
-
-function openComp(id) {
-  compEditId = id || null;
-  const c = id ? state.comps.find(x => x.id === id) : null;
-  document.getElementById("compTitle").textContent = c ? "编辑比赛" : "添加比赛";
-  document.getElementById("compName").value = c ? c.name : "";
-  document.getElementById("compUrl").value = c ? c.url : "";
-  document.getElementById("compDeadline").value = c ? c.deadline : "";
-  document.getElementById("compNote").value = c ? c.note : "";
-  compPosterDraft = c ? c.poster : "";
-  applyPosterThumb();
-  document.getElementById("btnCompDelete").hidden = !c;
-  compModal.hidden = false;
-  growAllIn(compModal);
-  setTimeout(() => document.getElementById("compName").focus(), 60);
-}
-
-function closeComp() { compModal.hidden = true; compEditId = null; }
-
-function applyPosterThumb() {
-  document.getElementById("btnCompPosterDel").hidden = !compPosterDraft;
-  if (compPosterDraft) {
-    compPosterThumb.textContent = "";
-    compPosterThumb.style.backgroundImage = "url(" + compPosterDraft + ")";
-  } else {
-    compPosterThumb.textContent = "无图";
-    compPosterThumb.style.backgroundImage = "";
-  }
-}
-
-document.getElementById("btnCompPoster").addEventListener("click", () => compPosterFile.click());
-document.getElementById("btnCompPosterDel").addEventListener("click", () => { compPosterDraft = ""; applyPosterThumb(); });
-compPosterFile.addEventListener("change", () => {
-  const f = compPosterFile.files && compPosterFile.files[0];
-  if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    compressImage(reader.result, 480, 0.72).then(dataUrl => {
-      compPosterDraft = dataUrl;
-      applyPosterThumb();
-      toast("海报已压缩存入本地");
-    }).catch(() => toast("图片读取失败，换一张试试"));
-  };
-  reader.readAsDataURL(f);
-});
-
-/* 海报压缩：缩到最长边 480px 再转 JPEG，避免 localStorage 爆掉 */
+/* 图片压缩（供食堂照片本地存储复用，避免 localStorage 爆掉） */
 function compressImage(dataUrl, maxEdge, quality) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -7701,173 +7303,6 @@ function compressImage(dataUrl, maxEdge, quality) {
     img.src = dataUrl;
   });
 }
-
-document.getElementById("btnCompSave").addEventListener("click", () => {
-  const name = document.getElementById("compName").value.trim();
-  if (!name) { toast("名称不能为空"); return; }
-  const deadline = document.getElementById("compDeadline").value;
-  if (deadline && !validDate(deadline)) { toast("截止日期格式不正确"); return; }
-  const fields = {
-    name,
-    url: document.getElementById("compUrl").value.trim(),
-    deadline,
-    poster: compPosterDraft,
-    note: document.getElementById("compNote").value.trim(),
-  };
-  if (compEditId) {
-    const c = state.comps.find(x => x.id === compEditId);
-    if (c) Object.assign(c, fields, { updatedAt: Date.now() });
-    toast("已保存修改");
-  } else {
-    state.comps.push(Object.assign({ id: uid(), createdAt: Date.now() }, fields));
-    toast("已添加比赛");
-  }
-  saveState();
-  closeComp();
-  renderComps();
-});
-
-document.getElementById("btnCompCancel").addEventListener("click", closeComp);
-compModal.addEventListener("click", (e) => { if (e.target === compModal) closeComp(); });
-
-document.getElementById("btnCompDelete").addEventListener("click", () => {
-  if (!compEditId) return;
-  deleteComp(compEditId);
-  closeComp();
-});
-
-function deleteComp(id) {
-  const snapshot = state.comps.find(c => c.id === id);
-  state.comps = state.comps.filter(c => c.id !== id);
-  saveState();
-  renderComps();
-  if (snapshot) {
-    offerUndo(snapshot, (c) => {
-      state.comps.push(c);
-      saveState();
-      renderComps();
-    }, "这场比赛");
-  }
-}
-
-/* ---------- 抓取：链接 → 页面文字 → 提取 ---------- */
-function cleanTitle(t) {
-  let s = String(t || "").replace(/\s+/g, " ").trim();
-  const parts = s.split(/\s*[-|—·_>»]+\s*/).map(x => x.trim()).filter(Boolean);
-  if (parts.length > 1) s = parts.sort((a, b) => b.length - a.length)[0];
-  return s.slice(0, 40);
-}
-
-function iso(y, m, d) {
-  const dt = new Date(y, m - 1, d);
-  if (isNaN(dt.getTime()) || dt.getMonth() !== m - 1 || dt.getDate() !== d) return "";
-  return dt.getFullYear() + "-" + pad(dt.getMonth() + 1) + "-" + pad(dt.getDate());
-}
-
-/* 没写年份时：取能让日期落在未来的那一年 */
-function guessYear(mon, day) {
-  const now = new Date();
-  let dt = new Date(now.getFullYear(), mon - 1, day);
-  if (dt.getTime() < now.getTime() - 86400000) dt = new Date(now.getFullYear() + 1, mon - 1, day);
-  return iso(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
-}
-
-const DEADLINE_KEY = "(?:报名截止|截止(?:日期|时间)?|报名(?:时间|日期)?|申请截止|投稿截止|截稿日期|deadline|apply\\s*by|registration\\s*deadline)";
-
-function extractDeadline(text) {
-  const t = String(text || "").replace(/\s+/g, " ");
-  if (!t) return "";
-  let m = t.match(new RegExp(DEADLINE_KEY + "[^0-9]{0,20}([0-9]{4})\\s*[-/.年]\\s*([0-9]{1,2})\\s*[-/.月]\\s*([0-9]{1,2})\\s*[日号]?", "i"));
-  if (m) return iso(+m[1], +m[2], +m[3]);
-  m = t.match(new RegExp(DEADLINE_KEY + "[^0-9]{0,20}([0-9]{1,2})\\s*月\\s*([0-9]{1,2})\\s*[日号]?", "i"));
-  if (m) return guessYear(+m[1], +m[2]);
-  m = t.match(new RegExp(DEADLINE_KEY + "[^0-9]{0,20}([0-9]{1,2})\\s*[-/.]([0-9]{1,2})\\s*[日号]?", "i"));
-  if (m) return guessYear(+m[1], +m[2]);
-  m = t.match(/([0-9]{4})\s*[-/.年]\s*([0-9]{1,2})\s*[-/.月]\s*([0-9]{1,2})\s*[日号]?/);
-  if (m) return iso(+m[1], +m[2], +m[3]);
-  m = t.match(/([0-9]{1,2})\s*月\s*([0-9]{1,2})\s*[日号]/);
-  if (m) return guessYear(+m[1], +m[2]);
-  return "";
-}
-
-/* 从 HTML 或纯文本提取 { name, deadline } */
-function extractCompInfo(raw) {
-  const out = { name: "", deadline: "" };
-  if (!raw) return out;
-  let text = String(raw);
-  const titleM = text.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  if (titleM) out.name = cleanTitle(titleM[1].replace(/&nbsp;/g, " "));
-  if (text.indexOf("<") >= 0) {
-    text = text
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
-  }
-  if (!out.name) {
-    const firstLine = text.split("\n").map(s => s.trim()).filter(Boolean)[0] || "";
-    out.name = firstLine.slice(0, 40);
-  }
-  out.deadline = extractDeadline(text);
-  return out;
-}
-
-function openCompWithDraft(info, url) {
-  openComp(null);
-  if (info.name) document.getElementById("compName").value = info.name;
-  if (url) document.getElementById("compUrl").value = url;
-  if (info.deadline) document.getElementById("compDeadline").value = info.deadline;
-}
-
-document.getElementById("compUrlForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const raw = compUrlInput.value.trim();
-  if (!raw) return;
-  const url = /^https?:\/\//i.test(raw) ? raw : "https://" + raw;
-  btnCompFetch.disabled = true;
-  btnCompFetch.textContent = "抓取中…";
-  let text = "";
-  try {
-    const res = await fetch(url, { mode: "cors", credentials: "omit" });
-    if (res.ok) text = await res.text();
-  } catch (err) { /* 目标站不允许跨域读取时走粘贴兜底 */ }
-  btnCompFetch.disabled = false;
-  btnCompFetch.textContent = "抓取";
-  resetTA(compUrlInput);
-
-  const info = extractCompInfo(text);
-  if (info.name || info.deadline) {
-    openCompWithDraft(info, url);
-    toast("已抓到「" + (info.name || "未命名") + "」" + (info.deadline ? " · 截止 " + info.deadline : "") + "，可再改");
-  } else {
-    openCompWithDraft({ name: "", deadline: "" }, url);
-    toast("页面不允许直接读取，已填好链接，其余手动补");
-  }
-});
-
-document.getElementById("btnCompManual").addEventListener("click", () => openComp(null));
-document.getElementById("btnCompPaste").addEventListener("click", () => {
-  document.getElementById("compPasteText").value = "";
-  document.getElementById("pasteHint").textContent = "";
-  compPasteModal.hidden = false;
-  setTimeout(() => document.getElementById("compPasteText").focus(), 60);
-});
-document.getElementById("btnPasteCancel").addEventListener("click", () => { compPasteModal.hidden = true; });
-compPasteModal.addEventListener("click", (e) => { if (e.target === compPasteModal) compPasteModal.hidden = true; });
-document.getElementById("btnPasteExtract").addEventListener("click", () => {
-  const text = document.getElementById("compPasteText").value.trim();
-  if (!text) { toast("先粘贴一段页面文字"); return; }
-  const info = extractCompInfo(text);
-  compPasteModal.hidden = true;
-  if (!info.name && !info.deadline) {
-    openComp(null);
-    toast("没识别到截止时间，手动填一下");
-    return;
-  }
-  openCompWithDraft(info, "");
-  document.getElementById("pasteHint").textContent = "";
-  toast("已提取名称与截止时间，可再改");
-});
 
 /* ============================================================
    V3.0 历史记录视图：按日期倒序列出所有日程，点击展开当天明细
@@ -8651,524 +8086,6 @@ function renderLedger() {
   }
 }
 
-/* ============================================================
-   v25：从钱迹导入（CSV）
-   —— 钱迹导出的是 18 列 CSV：UTF-8 带 BOM、RFC4180 引号、逗号分隔。
-      用到的列：ID / 时间 / 分类 / 二级分类 / 类型 / 金额 / 备注。
-   —— 只认「支出 / 收入 / 退款 / 报销」；转账、还款是自己账户之间搬钱，跳过。
-   —— 只新增不覆盖：按「钱迹 ID」或「时间±3分 + 金额 + 类型」判重。
-   ============================================================ */
-const QJ_CAT_RULES = [
-  ["food",    ["餐", "饭", "早餐", "午餐", "晚餐", "夜宵", "外卖", "奶茶", "咖啡", "饮", "零食", "水果", "食堂", "烧烤", "火锅", "买菜"]],
-  ["transit", ["交通", "地铁", "公交", "打车", "出租", "滴滴", "高铁", "火车", "机票", "加油", "油费", "停车", "单车", "车费"]],
-  ["shop",    ["购物", "超市", "日用", "淘宝", "京东", "拼多多", "衣服", "鞋", "数码", "化妆", "快递", "文具"]],
-  ["home",    ["居住", "房租", "水费", "电费", "燃气", "物业", "话费", "宽带", "家居", "充值"]],
-  ["fun",     ["娱乐", "电影", "游戏", "旅游", "景点", "唱歌", "会员", "订阅", "演出", "书"]],
-  ["health",  ["医疗", "药", "医院", "挂号", "体检", "牙", "看病"]],
-];
-
-/* 手写 CSV 解析：支持引号包裹、双引号转义、字段里带逗号和换行 */
-function qjCsvRows(text) {
-  const s = String(text).replace(/^\uFEFF/, "");
-  const rows = [];
-  let row = [], cell = "", q = false;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (q) {
-      if (c === '"') {
-        if (s[i + 1] === '"') { cell += '"'; i++; } else { q = false; }
-      } else cell += c;
-      continue;
-    }
-    if (c === '"') { q = true; continue; }
-    if (c === ",") { row.push(cell); cell = ""; continue; }
-    if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; continue; }
-    if (c === "\r") continue;
-    cell += c;
-  }
-  if (cell.length || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter(r => r.some(x => String(x).trim() !== ""));
-}
-
-function qjTs(v) {
-  const m = String(v || "").trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-  if (!m) return NaN;
-  const t = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
-  return isFinite(t) ? t : NaN;
-}
-
-/* 钱迹分类 → 记录台分类：先认同名，再打关键词，最后落「其他」 */
-function qjCatKey(name) {
-  const raw = String(name || "").trim();
-  if (!raw) return "other";
-  const cats = getCats();
-  const same = cats.find(c => c.name === raw) || cats.find(c => c.name.length >= 2 && raw.includes(c.name));
-  if (same) return same.key;
-  /* 关键词命中，且这个分类用户没删掉 */
-  for (const [key, words] of QJ_CAT_RULES) {
-    if (!cats.some(c => c.key === key)) continue;
-    if (words.some(w => raw.includes(w))) return key;
-  }
-  return "other";
-}
-
-function qjFromRows(rows) {
-  if (!rows || !rows.length) return { ok: false, msg: "这个文件是空的" };
-
-  /* 找表头：前 12 行里同时有「时间」和「金额」的那一行（钱迹导出的第一行就是） */
-  let hi = -1;
-  for (let i = 0; i < Math.min(rows.length, 12); i++) {
-    const line = (rows[i] || []).map(x => String(x || "").trim());
-    if (line.some(x => x === "时间" || x === "消费时间" || x === "账单时间") && line.some(x => x === "金额")) { hi = i; break; }
-  }
-  if (hi < 0) return { ok: false, msg: "没找到表头（要同时有「时间」「金额」两列）。把你导出文件的前两行发我，我照着改。" };
-
-  const head = (rows[hi] || []).map(x => String(x || "").trim());
-  const col = (...names) => { for (const n of names) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
-  const cT = col("时间", "消费时间", "账单时间");
-  const cA = col("金额");
-  const cTy = col("类型", "账单类型");
-  const cC = col("分类");
-  const cC2 = col("二级分类");
-  const cN = col("备注");
-  const cId = col("ID", "id");
-  if (cT < 0 || cA < 0) return { ok: false, msg: "表头里没读到「时间」或「金额」列，先确认这是钱迹导出的 CSV。" };
-
-  const out = [];
-  let bad = 0, moved = 0, typeUnknown = 0;
-  const unknown = {};
-  for (let i = hi + 1; i < rows.length; i++) {
-    const r = rows[i];
-    const tyRaw = cTy >= 0 ? String(r[cTy] || "").trim() : "支出";
-    const ts = qjTs(r[cT]);
-    const amount = parseFloat(String(r[cA] || "").replace(/[^\d.\-]/g, ""));
-    if (!isFinite(ts) || !isFinite(amount) || amount <= 0) { bad++; continue; }
-
-    let type;
-    if (/转账|还款/.test(tyRaw)) { moved++; continue; }   /* 自己账户之间搬钱，不算花销 */
-    if (/收入|退款|报销|income/i.test(tyRaw)) type = "income";
-    else if (/支出|expense|消费/i.test(tyRaw) || tyRaw === "") type = "expense";
-    else { type = "expense"; typeUnknown++; }
-
-    const name = ((cC >= 0 ? String(r[cC] || "") : "") + (cC2 >= 0 ? String(r[cC2] || "") : "")).trim();
-    const cat = qjCatKey(name);
-    /* 「其他」这种本来就对上号的，不算"分不清" */
-    const exactName = name && getCats().some(c => c.name === name);
-    if (cat === "other" && name && !exactName) unknown[name] = (unknown[name] || 0) + 1;
-    const note = String((cN >= 0 ? r[cN] : "") || "").trim().slice(0, 30) || name.slice(0, 30);
-
-    out.push({
-      qj: cId >= 0 ? String(r[cId] || "").trim().slice(0, 32) : "",
-      ts, type, cat, note,
-      amount: Math.round(amount * 100) / 100
-    });
-  }
-
-  /* 判重：钱迹 ID 命中，或「类型+金额一致 且 时间差 3 分钟内」 */
-  const news = [], dup = [];
-  const seenQj = new Set(state.ledger.map(e => e.qj).filter(Boolean));
-  for (const r of out) {
-    let isDup = false;
-    if (r.qj && seenQj.has(r.qj)) isDup = true;
-    else isDup = state.ledger.some(e => e.type === r.type && Math.abs(e.amount - r.amount) < 0.005 && Math.abs(e.ts - r.ts) <= 180000);
-    (isDup ? dup : news).push(r);
-  }
-
-  const tsAll = out.map(r => r.ts);
-  return {
-    ok: true, news, dup, bad, moved, unknown, typeUnknown,
-    total: out.length,
-    from: tsAll.length ? Math.min(...tsAll) : 0,
-    to: tsAll.length ? Math.max(...tsAll) : 0
-  };
-}
-
-function qjParse(text) {
-  return qjFromRows(qjCsvRows(text));
-}
-
-/* ---------- 读文件：先看是不是 Excel / JSON，再当文本解（UTF-8 不成自动换 GBK） ---------- */
-function qjDecodeText(ab) {
-  const u8 = new Uint8Array(ab);
-  let s = new TextDecoder("utf-8").decode(u8);
-  const bad = (s.match(/\uFFFD/g) || []).length;
-  if (bad > 0) {
-    /* 钱迹安卓端在部分机型上导的是 GBK，浏览器按 UTF-8 解就会满屏乱码 */
-    try {
-      const g = new TextDecoder("gbk").decode(u8);
-      if ((g.match(/\uFFFD/g) || []).length < bad) return g;
-    } catch (e) { /* 不支持 gbk 就原样返回 */ }
-  }
-  return s;
-}
-
-/* ---------- 极简 xlsx 读取：解 zip（浏览器自带 deflate-raw）+ 正则扒 sheet XML ---------- */
-async function qjUnzip(ab) {
-  const u8 = new Uint8Array(ab);
-  const dv = new DataView(ab);
-  let eocd = -1;
-  for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) {
-    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  }
-  if (eocd < 0) throw new Error("不是 zip 文件");
-  const count = dv.getUint16(eocd + 10, true);
-  let off = dv.getUint32(eocd + 16, true);
-  const entries = {};
-  for (let n = 0; n < count; n++) {
-    if (dv.getUint32(off, true) !== 0x02014b50) break;
-    const method = dv.getUint16(off + 10, true);
-    const csize = dv.getUint32(off + 20, true);
-    const nameLen = dv.getUint16(off + 28, true);
-    const extraLen = dv.getUint16(off + 30, true);
-    const cmtLen = dv.getUint16(off + 32, true);
-    const lho = dv.getUint32(off + 42, true);
-    const name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nameLen));
-    entries[name] = { method, csize, lho };
-    off += 46 + nameLen + extraLen + cmtLen;
-  }
-  async function read(name) {
-    const e = entries[name];
-    if (!e) return null;
-    const lnameLen = dv.getUint16(e.lho + 26, true);
-    const lextraLen = dv.getUint16(e.lho + 28, true);
-    const start = e.lho + 30 + lnameLen + lextraLen;
-    const comp = u8.subarray(start, start + e.csize);
-    if (e.method === 0) return comp;
-    if (typeof DecompressionStream !== "function") throw new Error("这个浏览器不支持解压 xlsx");
-    const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
-  return { names: Object.keys(entries), read: read };
-}
-
-function qjXmlText(s) {
-  return String(s)
-    .replace(/&#x([0-9a-fA-F]+);/g, (m, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d))
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/&amp;/g, "&");
-}
-
-function qjXlsxShared(xml) {
-  const out = [];
-  const siRe = /<si[^>]*>([\s\S]*?)<\/si>/g;
-  let m;
-  while ((m = siRe.exec(xml))) {
-    let txt = "";
-    const tRe = /<t[^>]*>([\s\S]*?)<\/t>/g;
-    let tm;
-    while ((tm = tRe.exec(m[1]))) txt += qjXmlText(tm[1]);
-    out.push(txt);
-  }
-  return out;
-}
-
-function qjXlsxSheet(xml, shared) {
-  const rows = [];
-  const rowRe = /<row[^>]*>([\s\S]*?)<\/row>/g;
-  let rm;
-  while ((rm = rowRe.exec(xml))) {
-    const cells = [];
-    const cellRe = /<c([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
-    let cm;
-    while ((cm = cellRe.exec(rm[1]))) {
-      const attrs = cm[1] || "";
-      const inner = cm[2] || "";
-      const refM = attrs.match(/r="([A-Z]+)\d+"/);
-      const tm = attrs.match(/t="([^"]+)"/);
-      const t = tm ? tm[1] : "";
-      let v = (inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
-      if (t === "s") v = shared[+v] != null ? shared[+v] : "";
-      else if (t === "inlineStr") v = qjXmlText((inner.match(/<t[^>]*>([\s\S]*?)<\/t>/) || [])[1] || "");
-      else v = v == null ? "" : qjXmlText(v);
-      let ci = cells.length;
-      if (refM) {
-        ci = 0;
-        for (const ch of refM[1]) ci = ci * 26 + (ch.charCodeAt(0) - 64);
-        ci -= 1;
-      }
-      cells[ci] = String(v);
-    }
-    for (let i = 0; i < cells.length; i++) if (cells[i] == null) cells[i] = "";
-    rows.push(cells);
-  }
-  return rows.filter(r => r.some(x => String(x).trim() !== ""));
-}
-
-async function qjParseXlsx(ab) {
-  const z = await qjUnzip(ab);
-  const dec = new TextDecoder("utf-8");
-  const sPaths = z.names.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort();
-  if (!sPaths.length) return { ok: false, msg: "这个 Excel 里没读到工作表，可能不是账单文件。" };
-  const sharedBuf = await z.read("xl/sharedStrings.xml");
-  const shared = sharedBuf ? qjXlsxShared(dec.decode(sharedBuf)) : [];
-  const sheetBuf = await z.read(sPaths[0]);
-  if (!sheetBuf) return { ok: false, msg: "Excel 的工作表读不出来" };
-  const rows = qjXlsxSheet(dec.decode(sheetBuf), shared);
-  return qjFromRows(rows);
-}
-
-/* ---------- JSON 备份：不认识字段名就按「哪个数组最像账单」找 ---------- */
-const QJ_KEY = {
-  time: /^(时间|消费时间|账单时间|time|date|ts|timestamp|createTime|billTime|recordTime)$/i,
-  amount: /^(金额|money|amount|price|sum|value)$/i,
-  type: /^(类型|账单类型|type|billType|incomeType)$/i,
-  cat: /^(分类|一级分类|category|categoryName|catName|cat)$/i,
-  cat2: /^(二级分类|subCategory|subCategoryName|subName)$/i,
-  note: /^(备注|remark|note|desc|description|comment)$/i,
-  id: /^(id|ID|_id|billId|recordId|uuid)$/
-};
-
-function qjPickKey(o, re) {
-  for (const k of Object.keys(o)) {
-    if (re.test(k)) return k;
-    const norm = k.replace(/[_\s\-.]/g, "");
-    if (re.test(norm)) return k;
-  }
-  return null;
-}
-
-function qjBillScore(o) {
-  let s = 0;
-  if (qjPickKey(o, QJ_KEY.time)) s++;
-  if (qjPickKey(o, QJ_KEY.amount)) s++;
-  if (qjPickKey(o, QJ_KEY.type) || qjPickKey(o, QJ_KEY.cat)) s++;
-  return s;
-}
-
-function qjFindBillArray(root) {
-  let best = null;
-  let bestScore = 0;
-  const seen = new Set();
-  (function walk(v, depth) {
-    if (!v || typeof v !== "object" || depth > 8 || seen.has(v)) return;
-    seen.add(v);
-    if (Array.isArray(v)) {
-      if (v.length && v[0] && typeof v[0] === "object") {
-        const sc = qjBillScore(v[0]);
-        if (sc >= 2 && (sc > bestScore || (sc === bestScore && best && v.length > best.length))) { best = v; bestScore = sc; }
-      }
-      v.slice(0, 5).forEach(x => walk(x, depth + 1));
-      return;
-    }
-    Object.keys(v).forEach(k => walk(v[k], depth + 1));
-  })(root, 0);
-  return best;
-}
-
-function qjJsonTs(v) {
-  if (typeof v === "number" && isFinite(v)) {
-    if (v > 1e12) return v;                 /* 13 位：毫秒 */
-    if (v >= 1e9) return v * 1000;          /* 10 位：秒 */
-    if (v >= 19000000 && v <= 21000000) {   /* 20261118 这种 yyyymmdd */
-      const s = String(v);
-      return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)).getTime();
-    }
-    return NaN;
-  }
-  return qjTs(v);
-}
-
-function qjParseJson(text) {
-  let root;
-  try { root = JSON.parse(text); } catch (e) {
-    return { ok: false, msg: "JSON 读不动（文件可能没导完整）。可以改导 Excel 再试。" };
-  }
-  const arr = qjFindBillArray(root);
-  if (!arr || !arr.length) {
-    const keys = root && typeof root === "object" ? Object.keys(root).slice(0, 6).join("、") : "";
-    return { ok: false, msg: "这个 JSON 里没找到账单列表" + (keys ? "（顶层字段：" + escHtml(keys) + "）" : "") + "。把文件发我，我照它的格式加一条解析。" };
-  }
-
-  const out = [];
-  let bad = 0, moved = 0, typeUnknown = 0;
-  const unknown = {};
-  arr.forEach(o => {
-    const kT = qjPickKey(o, QJ_KEY.time), kA = qjPickKey(o, QJ_KEY.amount);
-    const kTy = qjPickKey(o, QJ_KEY.type), kC = qjPickKey(o, QJ_KEY.cat);
-    const kC2 = qjPickKey(o, QJ_KEY.cat2), kN = qjPickKey(o, QJ_KEY.note), kId = qjPickKey(o, QJ_KEY.id);
-    const ts = kT ? qjJsonTs(o[kT]) : NaN;
-    let amount = kA ? o[kA] : NaN;
-    if (typeof amount === "string") amount = parseFloat(amount.replace(/[^\d.\-]/g, ""));
-    amount = Math.abs(Number(amount));
-    if (!isFinite(ts) || !isFinite(amount) || amount <= 0) { bad++; return; }
-
-    const tyRaw = kTy ? String(o[kTy]).trim() : "";
-    let type;
-    if (/转账|还款|借入|借出|transfer|repay/i.test(tyRaw)) { moved++; return; }
-    if (/收入|退款|报销|income|reimburse/i.test(tyRaw)) type = "income";
-    else if (/支出|expense|cost|消费/i.test(tyRaw) || tyRaw === "") type = "expense";
-    else { type = "expense"; typeUnknown++; }   /* 认不出的类型先按支出算，预览里会写明 */
-
-    const name = ((kC ? String(o[kC] || "") : "") + (kC2 ? String(o[kC2] || "") : "")).trim();
-    const cat = qjCatKey(name);
-    const exactName = name && getCats().some(c => c.name === name);
-    if (cat === "other" && name && !exactName) unknown[name] = (unknown[name] || 0) + 1;
-    const note = String((kN ? o[kN] : "") || "").trim().slice(0, 30) || name.slice(0, 30);
-
-    out.push({ qj: kId ? String(o[kId]).slice(0, 32) : "", ts, type, cat, note, amount: Math.round(amount * 100) / 100 });
-  });
-
-  if (!out.length) return { ok: false, msg: "JSON 里的账单一条都没读出来（字段名对不上）。把文件发我，我照它的格式加一条解析。" };
-
-  /* 判重逻辑和表格路径一致 */
-  const news = [], dup = [];
-  const seenQj = new Set(state.ledger.map(e => e.qj).filter(Boolean));
-  out.forEach(r => {
-    let isDup = false;
-    if (r.qj && seenQj.has(r.qj)) isDup = true;
-    else isDup = state.ledger.some(e => e.type === r.type && Math.abs(e.amount - r.amount) < 0.005 && Math.abs(e.ts - r.ts) <= 180000);
-    (isDup ? dup : news).push(r);
-  });
-  const tsAll = out.map(r => r.ts);
-  return {
-    ok: true, news, dup, bad, moved, unknown, typeUnknown,
-    total: out.length,
-    from: Math.min(...tsAll),
-    to: Math.max(...tsAll)
-  };
-}
-
-/* 一个入口：自动认 Excel / JSON / CSV，解不出来时给一句人话 */
-async function qjParseFile(file) {
-  const ab = await file.arrayBuffer();
-  const u8 = new Uint8Array(ab);
-  const name = (file.name || "").toLowerCase();
-  const isZip = u8[0] === 0x50 && u8[1] === 0x4b;
-  const isOle = u8[0] === 0xd0 && u8[1] === 0xcf && u8[2] === 0x11 && u8[3] === 0xe0;
-
-  if (isZip) {
-    /* 先确认是 xlsx（里面有 xl/ 目录），别的 zip 不做处理 */
-    try {
-      const res = await qjParseXlsx(ab);
-      return res;
-    } catch (e) {
-      return { ok: false, msg: "这个 Excel 打不开（可能是 .xls 老格式或加密了）。用 WPS 另存成 .xlsx 或 .csv 再导。" };
-    }
-  }
-  if (isOle) {
-    return { ok: false, msg: "这是老版 .xls 格式，浏览器解不了。用 WPS 打开另存为 .xlsx 或 .csv，再导。" };
-  }
-
-  const text = qjDecodeText(ab);
-  const trimmed = text.replace(/^\uFEFF/, "").trim();
-
-  if (name.endsWith(".json") || /^[\[{]/.test(trimmed)) return qjParseJson(trimmed);
-  return qjParse(trimmed);
-}
-
-const qjModal = document.getElementById("qjModal");
-const qjPreview = document.getElementById("qjPreview");
-const qjFileInput = document.getElementById("qjFile");
-const qjDoBtn = document.getElementById("qjDo");
-let qjPending = null;
-
-function qjMoney(n) {
-  return "¥" + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-}
-
-function qjRenderPreview(res) {
-  qjPreview.hidden = false;
-  if (!res.ok) {
-    qjPreview.innerHTML = '<span class="r">' + escHtml(res.msg) + "</span>";
-    qjDoBtn.disabled = true;
-    qjDoBtn.textContent = "导入";
-    return;
-  }
-  const d1 = new Date(res.from), d2 = new Date(res.to);
-  const range = (d1.getMonth() + 1) + "月" + d1.getDate() + "日 ~ " + (d2.getMonth() + 1) + "月" + d2.getDate() + "日";
-  const exp = res.news.filter(r => r.type === "expense").reduce((a, r) => a + r.amount, 0);
-  const inc = res.news.filter(r => r.type === "income").reduce((a, r) => a + r.amount, 0);
-
-  const line2 = [];
-  if (inc > 0) line2.push("含收入 " + qjMoney(inc) + "（" + res.news.filter(r => r.type === "income").length + " 笔）");
-  if (res.typeUnknown) line2.push("类型没看懂的 " + res.typeUnknown + " 笔先按支出算");
-  if (res.bad) line2.push("看不懂的行 " + res.bad + " 行");
-  if (res.moved) line2.push("转账/还款 " + res.moved + " 笔（不算花销，跳过）");
-  const uNames = Object.keys(res.unknown).sort((a, b) => res.unknown[b] - res.unknown[a]).slice(0, 3);
-  if (uNames.length) line2.push("分不清的归「其他」：" + uNames.map(n => escHtml(n) + "×" + res.unknown[n]).join("、"));
-
-  qjPreview.innerHTML =
-    '识别 <b>' + res.total + "</b> 笔 &nbsp;·&nbsp; 新增 <b class=\"ok\">" + res.news.length + "</b> 笔" +
-    (res.dup.length ? " &nbsp;·&nbsp; 已记过 <b>" + res.dup.length + "</b> 笔（跳过）" : "") +
-    '<div><span class="nw">' + range + '</span> &nbsp;·&nbsp; <span class="nw">支出 <b>' + qjMoney(exp) + "</b></span></div>" +
-    (line2.length ? '<div class="l2">' + line2.join("<br>") + "</div>" : "");
-
-  qjDoBtn.disabled = !res.news.length;
-  qjDoBtn.textContent = res.news.length ? "导入 " + res.news.length + " 笔" : "没有新账";
-}
-
-function qjHandleText(text) {
-  if (!text || !String(text).trim()) { toast("内容是空的"); return; }
-  qjPending = qjParse(text);
-  qjRenderPreview(qjPending);
-}
-
-function qjDoImport() {
-  if (!qjPending || !qjPending.ok || !qjPending.news.length) { toast("没有可导入的新账"); return; }
-  const snap = state.ledger.slice();
-  const n = qjPending.news.length;
-  const todayK = dayKey(Date.now());
-  let hasOld = false;
-  qjPending.news.forEach(r => {
-    if (dayKey(r.ts) !== todayK) hasOld = true;
-    state.ledger.push({
-      id: uid(), type: r.type, amount: r.amount,
-      category: r.cat, note: r.note, ts: r.ts, qj: r.qj || ""
-    });
-  });
-  saveState();
-  qjModal.hidden = true;
-  qjPending = null;
-
-  /* 导进来的账有更早日期的：自动切到「全部」，不然屏幕上一条都看不见，会以为没导进去 */
-  if (hasOld && lgRangeVal === "day") {
-    lgRangeVal = "all";
-    if (lgRangeEl) lgRangeEl.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.range === "all"));
-  }
-  renderLedger();
-
-  toast("已导入 " + n + " 笔" + (hasOld ? "（已切到「全部」）" : ""), "撤销", () => {
-    state.ledger = snap;
-    saveState();
-    renderLedger();
-  });
-}
-
-document.getElementById("btnQjImport").addEventListener("click", () => {
-  qjPending = null;
-  qjPreview.hidden = true;
-  qjPreview.innerHTML = "";
-  const paste = document.querySelector("#qjModal .qj-paste");
-  if (paste) paste.open = false;
-  document.getElementById("qjText").value = "";
-  qjDoBtn.disabled = true;
-  qjDoBtn.textContent = "导入";
-  qjModal.hidden = false;
-});
-document.getElementById("qjPick").addEventListener("click", () => qjFileInput.click());
-qjFileInput.addEventListener("change", async () => {
-  const f = qjFileInput.files && qjFileInput.files[0];
-  if (!f) return;
-  qjDoBtn.disabled = true;
-  qjDoBtn.textContent = "正在读…";
-  try {
-    qjPending = await qjParseFile(f);
-    qjRenderPreview(qjPending);
-  } catch (err) {
-    qjPending = { ok: false, msg: "这个文件读不动：" + (err && err.message ? err.message : "格式不认识") + "。可以改导 Excel 或 CSV 再试。" };
-    qjRenderPreview(qjPending);
-  }
-  qjFileInput.value = "";
-});
-document.getElementById("qjParseText").addEventListener("click", () => {
-  qjHandleText(document.getElementById("qjText").value);
-});
-document.getElementById("qjCancel").addEventListener("click", () => { qjModal.hidden = true; });
-qjModal.addEventListener("click", (e) => { if (e.target === qjModal) qjModal.hidden = true; });
-qjDoBtn.addEventListener("click", qjDoImport);
-
 function deleteLedger(id, rowEl) {
   const snapshot = state.ledger.find(e => e.id === id);
   rowEl.classList.add("leaving");
@@ -9414,7 +8331,8 @@ catForm.addEventListener("submit", (e) => {
 
 document.getElementById("btnCatClose").addEventListener("click", closeCatManage);
 catModal.addEventListener("click", (e) => { if (e.target === catModal) closeCatManage(); });
-document.getElementById("btnCatDefault").addEventListener("click", () => {
+document.getElementById("btnCatDefault").addEventListener("click", async () => {
+  if (!(await askConfirm("恢复默认记账分类会替换掉自定义分类（原有账目自动归入「其他」），确定恢复？"))) return;
   pushUndo("恢复默认分类");
   state.ledgerCats = LEDGER_CATS.map(c => ({ key: c.key, name: c.name, color: c.color }));
   /* 恢复默认后，老分类下的账目若指向已不存在的 key，归入"其他" */
@@ -10098,10 +9016,11 @@ mgForm.addEventListener("submit", (e) => {
   renderManage();
 });
 
-/* 恢复默认：整份词表会被替换，必须先留一份快照，否则自定义词直接没了 */
-btnReset.addEventListener("click", (e) => {
+/* 恢复默认：先二次确认防误触，再留一份撤销快照 */
+btnReset.addEventListener("click", async (e) => {
   if (e) e.preventDefault();
   if (e) e.stopPropagation();
+  if (!(await askConfirm("恢复默认高频词会替换掉你自定义的高频词（已有记录不受影响），确定恢复？"))) return;
   const before = state.words.length;
   pushUndo("恢复默认高频词");
   state.words = defaultState().words;
@@ -10121,19 +9040,15 @@ document.addEventListener("keydown", (e) => {
   if (!manageModal.hidden) closeManage();
   if (!editModal.hidden) closeEdit();
   if (!document.getElementById(BACK_MODAL_ID).hidden) closeBackModal();
-  if (!comboModal.hidden) comboModal.hidden = true;
   if (!placeModal.hidden) closePlaces();
   if (!pickModal.hidden) closePick();
   if (!lgEditModal.hidden) closeLedgerEdit();
   if (!catModal.hidden) closeCatManage();
-  if (!compModal.hidden) closeComp();
-  if (!compPasteModal.hidden) compPasteModal.hidden = true;
   if (!document.getElementById("cloudModal").hidden) closeCloud();
   if (!document.getElementById("backupModal").hidden) closeBackups();
   if (!document.getElementById("recoverModal").hidden) closeRecover();
   if (!document.getElementById("diagModal").hidden) document.getElementById("diagModal").hidden = true;
   if (!document.getElementById("lgPromptModal").hidden) closeLgPrompt();
-  if (!qjModal.hidden) qjModal.hidden = true;
   if (sidebar.classList.contains("open")) closeDrawer();
 });
 
@@ -10343,7 +9258,6 @@ function rerenderAll() {
   if (typeof renderSpanBar === "function") renderSpanBar();
   renderTodos();
   renderLedger();
-  renderComps();
   renderHealth();
   renderHistory();
   route();
@@ -11671,7 +10585,6 @@ renderCats();
 renderTimeline();
 renderTodos();
 renderLedger();
-renderComps();
 renderHealth();
 renderHistory();
 route();
@@ -12010,7 +10923,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.6 · 2026-12-12");
+    add("版本", "v25.7 · 2026-12-13");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
