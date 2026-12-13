@@ -395,59 +395,88 @@ a { color: inherit; text-decoration: none; }
   padding: 24px 24px 20px;
 }
 
-/* ---------- 模块一：高频词按钮排（自适应流式胶囊，词名不截断，固定顺序不跳位） ---------- */
+/* ---------- 模块一：高频词（v25.9：无颜色极简胶囊 + 每页 6 个左右翻页，彻底去掉上下滑动） ---------- */
+.words-area { margin-bottom: 12px; }
 .word-row {
-  --wr-h: 232px;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 0;
+  padding: 2px 0;
+}
+.word-row::-webkit-scrollbar { display: none; }
+.word-page {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   align-content: flex-start;
   gap: 7px;
-  margin-bottom: 14px;
-  /* 词再多也不把整页撑长：最高约 5 行，多出来的在框内上下滑 */
-  max-height: var(--wr-h);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 2px 2px 2px 0;
-  scrollbar-width: thin;
-  /* 底部渐隐：暗示「下面还有」，不然截断得很生硬 */
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent 100%);
+  padding: 1px 1px 3px;
 }
-/* 没超出（没得滑）就不加渐隐 */
-.word-row.no-fade { mask-image: none; -webkit-mask-image: none; }
-.word-row::-webkit-scrollbar { width: 6px; }
-.word-row::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
-.word-row::-webkit-scrollbar-track { background: transparent; }
 
 .word-btn {
-  --wc: var(--m-sage);
   display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
+  justify-content: center;
   max-width: 100%;
-  padding: 7px 12px;
+  padding: 7px 13px;
   border-radius: var(--radius-pill);
   font-size: 13.5px;
   letter-spacing: .02em;
   color: var(--text);
   background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
   box-shadow: var(--shadow-btn);
-  transition: transform 120ms var(--ease), background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  transition: transform 120ms var(--ease), background var(--dur) var(--ease), border-color var(--dur) var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
-@supports (color: color-mix(in srgb, red 10%, blue)) {
-  .word-btn { background: color-mix(in srgb, var(--wc) 13%, var(--mix-base)); }
-  .word-btn:hover { background: color-mix(in srgb, var(--wc) 22%, var(--mix-base)); box-shadow: 0 2px 6px rgba(61,58,54,.08); }
-}
-.word-btn:hover { transform: translateY(-1.5px); }
+.word-btn:hover { background: var(--surface-softer); border-color: var(--line); transform: translateY(-1px); }
 .word-btn:active { transform: scale(.94); }
 .word-btn .lb { white-space: nowrap; }
-/* 今天用过的：字重加一点，一眼找到 */
-.word-btn.hot { font-weight: 600; }
+/* 今天用过的：字重与边框微提，一眼找到 */
+.word-btn.hot { font-weight: 600; border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); }
+
+.word-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.word-pager[hidden] { display: none; }
+.wp-nav {
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--text-2);
+  font-size: 16px;
+  line-height: 1;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+.wp-nav:hover:not(:disabled) { background: var(--surface-softer); color: var(--text); }
+.wp-nav:disabled { opacity: .28; pointer-events: none; }
+.wp-dots { display: inline-flex; align-items: center; gap: 6px; }
+.wp-dot {
+  width: 7px; height: 7px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: width 180ms var(--ease), background 180ms var(--ease);
+}
+.wp-dot.active { width: 18px; background: var(--accent); }
+.wp-num { font-size: 11.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
 @media (max-width: 560px) {
-  .word-row { --wr-h: 34vh; gap: 6px; }
+  .word-page { gap: 6px; }
   .word-btn { padding: 7px 11px; font-size: 13px; }
 }
 .mg-move {
@@ -460,13 +489,6 @@ a { color: inherit; text-decoration: none; }
 }
 .mg-move:hover { color: var(--text); background: var(--surface-soft); }
 .mg-move:disabled { opacity: .25; pointer-events: none; }
-
-.word-btn .dot {
-  width: 7px; height: 7px;
-  border-radius: 50%;
-  background: var(--wc);
-  flex: none;
-}
 
 .word-btn.manage {
   color: var(--text-2);
@@ -970,37 +992,31 @@ textarea.ta-auto {
 .span-tail .cnt { color: var(--text-3); font-size: 11.5px; }
 .span-head.live { box-shadow: inset 0 0 0 1px rgba(143, 165, 136, .5); }
 
-/* ---------- 高频词折叠 ---------- */
+/* ---------- 高频词折叠（v25.9：展开/收起同一位置对称点击） ---------- */
 #wordsHead { display: inline-flex; align-items: center; gap: 6px; }
 #btnWordsFold.on { color: var(--text); background: var(--surface-soft); }
-.fold-btn {
-  width: 22px; height: 22px; border-radius: 50%;
-  display: grid; place-items: center;
-  color: var(--text-3);
-  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
-}
-.fold-btn:hover { background: var(--surface-soft); color: var(--text); }
-.fold-btn .fd, .fold-hint .fd {
-  width: 7px; height: 7px;
-  border-right: 1.6px solid currentColor;
-  border-bottom: 1.6px solid currentColor;
-  transform: rotate(45deg) translate(-1px, -1px);
-  transition: transform 200ms var(--ease);
-}
-#btnWordsFold[aria-expanded="false"] .fd { transform: rotate(-135deg) translate(-1px, -1px); }
-.words-folded .word-row, .words-folded .combo-bar { display: none; }
+.words-folded .words-area { display: none; }
 .fold-hint {
   display: flex; align-items: center; gap: 7px;
   width: 100%;
   font-size: 12.5px; color: var(--text-3);
-  padding: 7px 12px; margin-bottom: 14px;
+  padding: 6px 11px; margin-bottom: 8px;
   border-radius: var(--radius-pill);
   background: var(--surface-soft);
   text-align: left;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.fold-hint[hidden] { display: none; }
-.fold-hint .fd { transform: rotate(45deg); color: var(--text-2); }
-.fold-hint:hover { color: var(--text-2); }
+.fold-hint:hover { color: var(--text-2); background: var(--surface-softer); }
+.fold-hint .fd {
+  width: 6px; height: 6px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: rotate(45deg) translate(-1px, -1px);
+  transition: transform 180ms var(--ease);
+  flex: none;
+}
+.fold-hint.is-folded .fd { transform: rotate(-45deg) translate(-1px, 0); }
+.fold-hint .fh-sub { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
 .span-head .st { font-variant-numeric: tabular-nums; }
 /* 期间内动线 */
 .span-move {
@@ -1448,19 +1464,17 @@ textarea.ta-auto {
   /* 期间头部的操作按钮 */
   .span-head .tl-edit, .span-head .tl-del { width: 38px !important; height: 38px !important; }
   .span-head { padding: 4px 6px 4px 10px; }
-  /* 待办页 / 记账页编辑与删除按钮同样放大到 38px，避免 26px 误触 */
-  .todo-edit, .todo-del, .lg-edit, .lg-del {
+  /* 待办页编辑与删除按钮放大到 38px，避免 26px 误触 */
+  .todo-edit, .todo-del {
     width: 38px !important; height: 38px !important;
     opacity: .7 !important;
   }
-  .todo-del, .lg-del { opacity: .45 !important; }
-  .todo-edit svg, .todo-del svg, .lg-edit svg, .lg-del svg { width: 15px !important; height: 15px !important; }
+  .todo-del { opacity: .45 !important; }
+  .todo-edit svg, .todo-del svg { width: 15px !important; height: 15px !important; }
   .rv-chip button { width: 26px; height: 26px; font-size: 15px; }
   /* 管理弹层里的删除 */
   .mg-del, .pl-item .mg-del { width: 40px !important; height: 40px !important; }
   .mg-del svg, .pl-item .mg-del svg { width: 15px !important; height: 15px !important; }
-  /* 顶部小圆按钮 */
-  .fold-btn { width: 34px; height: 34px; }
   /* 手机抽屉隐藏桌面收缩按钮 <，避免把抽屉缩成窄条 */
   .side-toggle { display: none !important; }
   /* 历史每日的展开行 */
@@ -1521,8 +1535,6 @@ textarea.ta-auto {
   .his-row .place-tag { order: 5; font-size: 11px; padding: 1px 7px; }
   .his-row .ti-pill { order: 5; }
   .his-ops { order: 8; }
-  .his-row .tl-edit { width: 20px; height: 20px; }
-  .his-row .tl-edit svg { width: 13px; height: 13px; }
   .his-row .tl-del { width: 20px; height: 20px; }
   .his-row .tl-del svg { width: 12px; height: 12px; }
   .his-row .ti-pill { font-size: 10.5px; padding: 1px 6px; }
@@ -2444,13 +2456,10 @@ textarea.ta-auto {
   .sidebar.open { transform: none; }
 }
 
-/* 窄屏：压缩行内间距，让「地点 / 编辑 / 删除」留在同一行 */
+/* 窄屏：微调时间线与动线排布（按钮尺寸由上方 900px 触控规则统一管理，不再重复打架） */
 @media (max-width: 560px) {
-  .tl-item { gap: 8px; padding-right: 4px; }
   .tl-time { min-width: 40px; font-size: 14px; }
   .tl-word { font-size: 14px; }
-  .tl-place, .tl-edit, .tl-del { width: 24px; height: 24px; }
-  .tl-place svg, .tl-edit svg, .tl-del svg { width: 12px; height: 12px; }
   .tl-diff { padding: 2px 8px; font-size: 11.5px; }
   .place-tag { padding: 2px 7px; }
   .mv-label { display: none; }
@@ -2458,112 +2467,7 @@ textarea.ta-auto {
   .mv-dur { padding: 2.5px 8px; }
 }
 
-/* ============================================================
-   V2 模块四：比赛信息（ins 极简卡片，沿用 V1 变量）
-   ============================================================ */
-.comp-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
-  gap: 12px;
-}
-.comp-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px 15px 12px;
-  background: var(--surface-soft);
-  border-radius: var(--radius-md);
-  transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
-}
-.comp-card:hover { box-shadow: var(--shadow-btn); transform: translateY(-1px); }
-.comp-poster {
-  width: 100%;
-  height: 92px;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  display: block;
-}
-.comp-name {
-  font-size: 14.5px;
-  font-weight: 600;
-  line-height: 1.45;
-  word-break: break-word;
-  padding-right: 20px;
-}
-.comp-name a { color: var(--accent-deep); }
-.comp-name a:hover { text-decoration: underline; }
-.comp-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  color: var(--text-2);
-  font-variant-numeric: tabular-nums;
-}
-.comp-count {
-  font-size: 11.5px;
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--surface);
-  color: var(--text-2);
-  box-shadow: var(--shadow-btn);
-  white-space: nowrap;
-}
-.comp-note { font-size: 12.5px; color: var(--text-2); word-break: break-word; }
-.comp-acts { display: flex; gap: 4px; margin-top: auto; padding-top: 4px; }
-.comp-act {
-  font-size: 12px;
-  color: var(--text-3);
-  padding: 4px 9px;
-  border-radius: var(--radius-pill);
-  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
-}
-.comp-act:hover { color: var(--text); background: var(--surface); }
-.comp-act.danger:hover { color: var(--danger-deep); background: var(--danger-soft); }
-
-/* 临期 ≤3 天：标红 */
-.comp-card.urgent {
-  box-shadow: inset 0 0 0 1.5px rgba(196, 148, 148, .5), var(--shadow-btn);
-}
-.comp-card.urgent .comp-count { background: var(--danger); color: var(--on-accent); }
-.comp-card.urgent .comp-deadline { color: var(--danger-deep); font-weight: 600; }
-/* 已过期：置灰归档 */
-.comp-card.expired { opacity: .55; filter: grayscale(.7); }
-.comp-card.expired:hover { opacity: .8; transform: none; }
-
-.comp-sec {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 20px 0 12px;
-  font-size: 13px;
-  color: var(--text-2);
-  letter-spacing: .04em;
-}
-.comp-sec:first-child { margin-top: 4px; }
-.comp-sec .line { flex: 1; height: 1px; background: var(--line-soft); }
-
-/* 添加 / 编辑比赛弹层 */
-.comp-fetch { display: flex; gap: 8px; margin-bottom: 6px; }
-.comp-fetch .pill-input { flex: 1; min-width: 0; }
-.comp-fetch-tip { font-size: 12px; color: var(--text-3); margin-bottom: 16px; line-height: 1.6; }
-.comp-fetch-tip button { color: var(--accent-deep); font-weight: 550; }
-.poster-row { display: flex; align-items: center; gap: 10px; }
-.poster-row input[type="file"] { display: none; }
-.poster-thumb {
-  width: 56px; height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-soft);
-  display: grid; place-items: center;
-  color: var(--text-3);
-  font-size: 11px;
-  background-size: cover;
-  background-position: center;
-  flex: none;
-}
+/* v25.9（5.4）：已下线的比赛信息 CSS 已清理 */
 
 /* ============================================================
    V2 模块五：健康数据
@@ -3041,7 +2945,17 @@ textarea.ta-auto {
           <span class="sb-text" id="sleepBarText">今日睡眠：还没记</span>
           <span class="sb-act" id="sleepBarAct">现在记</span>
         </button>
-        <div class="word-row" id="wordRow"></div>
+        <!-- v25.9：高频词对称收起/展开条（点同一位置收起或展开） + 每页 6 个左右翻页 -->
+        <button type="button" class="fold-hint" id="foldHint" aria-expanded="true"></button>
+        <div class="words-area" id="wordsArea">
+          <div class="word-row" id="wordRow"></div>
+          <div class="word-pager" id="wordPager" hidden>
+            <button type="button" class="wp-nav" id="btnWordPrev" aria-label="上一页高频词">‹</button>
+            <div class="wp-dots" id="wordDots"></div>
+            <span class="wp-num" id="wordPageNum"></span>
+            <button type="button" class="wp-nav" id="btnWordNext" aria-label="下一页高频词">›</button>
+          </div>
+        </div>
         <form class="note-add has-clock" id="noteForm" autocomplete="off">
           <!-- v25.3：输入框独占一行（长句子才看得见前半段），「现在 / 期间」退到下面一排 -->
           <div class="na-main">
@@ -3280,9 +3194,6 @@ textarea.ta-auto {
       <input id="mgInput" type="text" placeholder="新高频词，如「喝水」" maxlength="10">
       <button type="submit" class="add-btn" aria-label="添加高频词">+</button>
     </form>
-    <div class="color-row" id="colorRow">
-      <span class="lbl">颜色</span>
-    </div>
     <div class="mg-foot">
       <button class="ghost-btn" id="btnReset">恢复默认</button>
       <button class="ghost-btn" id="btnCloseMg">完成</button>
@@ -4340,10 +4251,57 @@ setInterval(() => { if (typeof renderSpanBar === "function") renderSpanBar(); },
    ============================================================ */
 const wordRow = document.getElementById("wordRow");
 const timelineEl = document.getElementById("timeline");
+const WORDS_PER_PAGE = 6;
+let wordPage = 0;
+let wordTotalPages = 1;
+
+function syncWordPagerUI() {
+  const pager = document.getElementById("wordPager");
+  if (!pager) return;
+  pager.hidden = wordTotalPages <= 1;
+  if (wordTotalPages <= 1) return;
+  const prevBtn = document.getElementById("btnWordPrev");
+  const nextBtn = document.getElementById("btnWordNext");
+  const numEl = document.getElementById("wordPageNum");
+  if (prevBtn) prevBtn.disabled = wordPage <= 0;
+  if (nextBtn) nextBtn.disabled = wordPage >= wordTotalPages - 1;
+  if (numEl) numEl.textContent = (wordPage + 1) + " / " + wordTotalPages;
+  document.querySelectorAll("#wordDots .wp-dot").forEach((d, idx) => {
+    d.classList.toggle("active", idx === wordPage);
+  });
+}
+
+function goWordPage(idx, smooth) {
+  wordPage = Math.max(0, Math.min(wordTotalPages - 1, idx));
+  if (wordRow) {
+    const w = wordRow.clientWidth || 1;
+    wordRow.scrollTo({ left: wordPage * w, behavior: smooth ? "smooth" : "auto" });
+  }
+  syncWordPagerUI();
+}
+
+(function bindWordPager() {
+  const prevBtn = document.getElementById("btnWordPrev");
+  const nextBtn = document.getElementById("btnWordNext");
+  if (prevBtn) prevBtn.addEventListener("click", () => goWordPage(wordPage - 1, true));
+  if (nextBtn) nextBtn.addEventListener("click", () => goWordPage(wordPage + 1, true));
+  if (wordRow) {
+    let scT = 0;
+    wordRow.addEventListener("scroll", () => {
+      clearTimeout(scT);
+      scT = setTimeout(() => {
+        const w = wordRow.clientWidth;
+        if (w <= 0) return;
+        const p = Math.max(0, Math.min(wordTotalPages - 1, Math.round(wordRow.scrollLeft / w)));
+        if (p !== wordPage) { wordPage = p; syncWordPagerUI(); }
+      }, 60);
+    }, { passive: true });
+  }
+})();
 
 function renderWords() {
   wordRow.innerHTML = "";
-  /* v25.6 / v25.7：保持固定顺序不自动跳位，去掉低频的「组合」和重复的「管理」芯片，一键点词即记 */
+  /* v25.9：无颜色极简胶囊 + 每页 6 个左右翻页，彻底告别上下滑动 */
   const todayK = dayKey(Date.now());
   const cntToday = {}, cntAll = {};
   state.records.forEach(r => {
@@ -4352,30 +4310,47 @@ function renderWords() {
     if (recDay(r) === todayK) cntToday[r.wordId] = (cntToday[r.wordId] || 0) + 1;
   });
 
-  state.words.forEach(w => {
-    const btn = document.createElement("button");
-    btn.className = "word-btn";
-    btn.style.setProperty("--wc", w.color);
-    btn.dataset.id = w.id;
-    if (cntToday[w.id]) btn.classList.add("hot");
-    btn.title = w.text + (cntAll[w.id] ? "（共 " + cntAll[w.id] + " 次）" : "");
+  const list = state.words || [];
+  wordTotalPages = Math.max(1, Math.ceil(list.length / WORDS_PER_PAGE));
+  if (wordPage >= wordTotalPages) wordPage = wordTotalPages - 1;
 
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    const label = document.createElement("span");
-    label.className = "lb";
-    label.textContent = w.text;
+  for (let p = 0; p < wordTotalPages; p++) {
+    const pageEl = document.createElement("div");
+    pageEl.className = "word-page";
+    pageEl.dataset.page = String(p);
+    list.slice(p * WORDS_PER_PAGE, (p + 1) * WORDS_PER_PAGE).forEach(w => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "word-btn";
+      btn.dataset.id = w.id;
+      if (cntToday[w.id]) btn.classList.add("hot");
+      btn.title = w.text + (cntAll[w.id] ? "（共 " + cntAll[w.id] + " 次）" : "");
 
-    btn.append(dot, label);
-    btn.addEventListener("click", () => addRecord(w));
-    wordRow.appendChild(btn);
-  });
+      const label = document.createElement("span");
+      label.className = "lb";
+      label.textContent = w.text;
 
-  /* 词不多时不该有渐隐（那是「还有更多」的暗示） */
-  wordRow.classList.remove("no-fade");
-  requestAnimationFrame(() => {
-    if (wordRow.scrollHeight <= wordRow.clientHeight + 2) wordRow.classList.add("no-fade");
-  });
+      btn.appendChild(label);
+      btn.addEventListener("click", () => addRecord(w));
+      pageEl.appendChild(btn);
+    });
+    wordRow.appendChild(pageEl);
+  }
+
+  const dotsEl = document.getElementById("wordDots");
+  if (dotsEl) {
+    dotsEl.innerHTML = "";
+    for (let p = 0; p < wordTotalPages; p++) {
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "wp-dot" + (p === wordPage ? " active" : "");
+      dot.setAttribute("aria-label", "第 " + (p + 1) + " 页");
+      dot.addEventListener("click", () => goWordPage(p, true));
+      dotsEl.appendChild(dot);
+    }
+  }
+  syncWordPagerUI();
+  requestAnimationFrame(() => goWordPage(wordPage, false));
 }
 
 /* 统一记录入口：生成 id + 时间戳，落库，渲染并定位到新行 */
@@ -4574,26 +4549,24 @@ function backSyncTrigger() {
   });
 }
 
-/* 弹层里的「保存」交给谁：默认改全局补记状态（记录台），历史页会通过 opts.onSave 接管，不碰全局 backTs/backDay */
-let backAfterSave = null;
-let backModalDay = null;
+/* v25.9（5.3）：单次补记弹层会话隔离，不散落多个全局变量；默认改首页补记态，历史页传 opts.onSave 接管 */
+let backSession = null; /* { onSave: fn|null, day: string|null } */
 
 function openBackModal(seed, opts) {
   opts = opts || {};
   const base = (isFinite(seed) && seed) ? seed : (backTs || Date.now());
-  /* v25.5：打开弹层绝不提前改写全局 backTs / backDay，点「取消」不会悄悄锁死补记态 */
-  backAfterSave = typeof opts.onSave === "function" ? opts.onSave : null;
-  backModalDay = isDayStr(opts.day) ? opts.day : (!backAfterSave && isDayStr(backDay) ? backDay : null);
+  const onSave = typeof opts.onSave === "function" ? opts.onSave : null;
+  const day = isDayStr(opts.day) ? opts.day : (!onSave && isDayStr(backDay) ? backDay : null);
+  backSession = { onSave, day };
   const d = new Date(base);
-  document.getElementById("backDate").value = (isDayStr(backModalDay) ? backModalDay : dayKey(base));
+  document.getElementById("backDate").value = isDayStr(day) ? day : dayKey(base);
   document.getElementById("backTime").value = pad(d.getHours()) + ":" + pad(d.getMinutes());
   syncLateNightHint("backDate", "backTime", "backLateHint");
   document.getElementById(BACK_MODAL_ID).hidden = false;
 }
 
 function closeBackModal() {
-  backAfterSave = null;
-  backModalDay = null;
+  backSession = null;
   document.getElementById(BACK_MODAL_ID).hidden = true;
 }
 
@@ -4628,7 +4601,7 @@ function backBind() {
     });
   });
   document.getElementById("backNowBtn").addEventListener("click", () => {
-    if (backAfterSave) {
+    if (backSession && backSession.onSave) {
       const now = Date.now();
       const d = new Date(now);
       document.getElementById("backDate").value = dayKey(now);
@@ -4658,7 +4631,7 @@ function backBind() {
         : "不能记到未来的时间");
       return;
     }
-    const fn = backAfterSave;
+    const fn = backSession && backSession.onSave;
     closeBackModal();
     /* 历史页的补记行：只改这一行的时间，不动记录台的补记状态 */
     if (fn) { fn(ts, dv); return; }
@@ -4705,7 +4678,13 @@ function backBadge() {
   el.title = "之后的记录都会记到这个时间；点「现在」可切回";
 }
 
-/* ---------- 高频词板块：可展开 / 可收缩（收起来后只留一行"已收起"提示，方便一键展开） ---------- */
+/* ---------- 高频词板块：v25.9 对称收起/展开（点同一位置可展开也可收起） ---------- */
+function toggleWordsFold() {
+  state.ui.wordsFolded = !state.ui.wordsFolded;
+  saveState();
+  applyWordsFold();
+}
+
 function applyWordsFold() {
   const card = document.querySelector("#view-record .card");
   const folded = !!state.ui.wordsFolded;
@@ -4717,29 +4696,21 @@ function applyWordsFold() {
     btn.title = folded ? "展开高频词" : "收起高频词";
     btn.classList.toggle("on", folded);
   }
-  let mini = document.getElementById("foldHint");
-  if (folded) {
-    if (!mini) {
-      mini = document.createElement("button");
-      mini.type = "button";
-      mini.id = "foldHint";
-      mini.className = "fold-hint";
-      mini.innerHTML = '<span class="fd"></span>高频词已收起，点这里展开';
-      mini.addEventListener("click", () => { state.ui.wordsFolded = false; saveState(); applyWordsFold(); });
-      const row = document.getElementById("wordRow");
-      if (row && row.parentNode) row.parentNode.insertBefore(mini, row);
-    }
+  const mini = document.getElementById("foldHint");
+  if (mini) {
     mini.hidden = false;
-  } else if (mini) {
-    mini.hidden = true;
+    mini.classList.toggle("is-folded", folded);
+    mini.setAttribute("aria-expanded", folded ? "false" : "true");
+    mini.innerHTML = folded
+      ? '<span class="fd"></span><span>高频词已收起</span><span class="fh-sub">点这里展开</span>'
+      : '<span class="fd"></span><span>高频词</span><span class="fh-sub">点这里收起</span>';
   }
+  if (!folded) requestAnimationFrame(() => goWordPage(wordPage, false));
 }
 
-document.getElementById("btnWordsFold").addEventListener("click", () => {
-  state.ui.wordsFolded = !state.ui.wordsFolded;
-  saveState();
-  applyWordsFold();
-});
+document.getElementById("btnWordsFold").addEventListener("click", toggleWordsFold);
+const foldHintEl = document.getElementById("foldHint");
+if (foldHintEl) foldHintEl.addEventListener("click", toggleWordsFold);
 applyWordsFold();
 
 /* 期间：开始 / 结束 */
@@ -5079,6 +5050,43 @@ function renderCarryTodos() {
   box.appendChild(panel);
 }
 
+/* v25.9（5.2）：记录台与历史记录共用的 3 个小工具，改一处两边自动对齐 */
+function spansForDay(k) {
+  return state.spans.filter(s => {
+    const kStart = dayKey(s.startTs);
+    const kEnd = s.endTs ? dayKey(s.endTs) : "";
+    if (kStart !== kEnd && kEnd) return kEnd === k; /* 跨零点的归到结束那天 */
+    return kStart === k;
+  }).sort((a, b) => a.startTs - b.startTs);
+}
+
+function buildRecordDiffMap() {
+  const recs = [...state.records].sort((a, b) => a.ts - b.ts);
+  const diffMap = {};
+  for (let i = 1; i < recs.length; i++) {
+    if (!recs[i].ts || !recs[i - 1].ts) continue;
+    if (recDay(recs[i]) !== recDay(recs[i - 1])) continue;
+    const fromTs = prevAnchorTs(recs[i - 1], recs[i].ts);
+    diffMap[recs[i].id] = fmtDiff(recs[i].ts - fromTs);
+  }
+  return diffMap;
+}
+
+function buildTodoPillEl(t) {
+  const st = todoStatusOf(t);
+  const pill = document.createElement("span");
+  pill.className = "ti-pill st-" + st;
+  pill.textContent = st === "done" ? "完成" : st === "doing" ? "进行中" : "待办";
+  pill.title = "点一下切换状态";
+  pill.setAttribute("role", "button");
+  pill.tabIndex = 0;
+  pill.addEventListener("click", () => toggleTodo(t.id));
+  pill.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); }
+  });
+  return pill;
+}
+
 function renderTimeline(flashId) {
   renderCarryTodos();
   timelineEl.innerHTML = "";
@@ -5103,18 +5111,8 @@ function renderTimeline(flashId) {
   /* 只有期间、没有任何记录/待办时：也要建出今天的日期分组，否则区块无处可挂 */
   if (!items.length) items.push({ kind: "_anchor", data: { ts: Date.now(), createdAt: Date.now() } });
 
-  /* 相邻两条记录的时长差（只显示时长，不带"距上条"前缀；待办不参与）
-     ★ v17 修正：上一条落在「期间」里时，起点要取「期间的结束时间」。
-       例如 10:00–10:45 上课，10:50 上厕所 → 应该算 5 分钟，
-       而不是从 10:00 算成 50 分钟。期间还没结束时，仍按记录本身时间算。 */
-  const recs = [...state.records].sort((a, b) => a.ts - b.ts);
-  const diffMap = {};
-  for (let i = 1; i < recs.length; i++) {
-    if (!recs[i].ts || !recs[i - 1].ts) continue;
-    if (recDay(recs[i]) !== recDay(recs[i - 1])) continue; /* 跨天的差不算（主页只显示当天） */
-    const fromTs = prevAnchorTs(recs[i - 1], recs[i].ts);
-    diffMap[recs[i].id] = fmtDiff(recs[i].ts - fromTs);
-  }
+  /* 相邻两条记录的时长差（与历史页共用 buildRecordDiffMap，口径永远一致） */
+  const diffMap = buildRecordDiffMap();
 
   /* 日期分组（从早到晚，类似日记）。
      v19：用「归属日」建组 —— 一条 day=今天 的凌晨记录，dayKey 会算出昨天，
@@ -5168,14 +5166,8 @@ function renderTimeline(flashId) {
     }
 
     let lastHour = null;
-    /* 期间（一心多用）：当天的期间 + 跨过零点的前一晚期间，按开始时间排序 */
-    const spansOfDay = state.spans.filter(s => {
-      const kStart = dayKey(s.startTs);
-      const kEnd = s.endTs ? dayKey(s.endTs) : "";
-      /* 跨零点的期间（23:30 开始、00:20 结束）归到「结束那天」，避免它凭空消失 */
-      if (kStart !== kEnd && kEnd) return kEnd === g.key;
-      return kStart === g.key;
-    }).sort((a, b) => a.startTs - b.startTs);
+    /* 期间（一心多用）：与历史页共用 spansForDay */
+    const spansOfDay = spansForDay(g.key);
 
     /* 先把每个期间渲染成独立区块（时间段内的事都归进去），再按时间顺序拼回时间线 */
     const blockOf = {};   /* spanId -> { el, ts } */
@@ -5455,17 +5447,7 @@ function buildTodoRow(t, flashId) {
   word.className = "tl-word";
   word.textContent = t.text;
 
-  const pill = document.createElement("span");
-  pill.className = "ti-pill st-" + st;
-  pill.textContent = st === "done" ? "完成" : st === "doing" ? "进行中" : "待办";
-  pill.title = "点一下切换状态";
-  pill.setAttribute("role", "button");
-  pill.tabIndex = 0;
-  pill.addEventListener("click", () => toggleTodo(t.id));
-  pill.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); }
-  });
-
+  const pill = buildTodoPillEl(t);
   row.append(mark, time, word, pill);
 
   const edit = document.createElement("button");
@@ -7625,19 +7607,8 @@ function renderHistory() {
     ? (hitCount + " 条命中 · " + groups.length + " 天")
     : (groups.length + " 天");
 
-  /* 每条记录与「上一条记录」的时长差。
-     v19：跨天不算 —— 否则凌晨那栏会显示「距昨天下午 11 小时 30 分」这种没意义的大数，
-     口径与记录台保持一致。 */
-  const recsSorted = [...state.records].sort((a, b) => a.ts - b.ts);
-  const histDiff = {};
-  for (let i = 1; i < recsSorted.length; i++) {
-    if (recDay(recsSorted[i]) !== recDay(recsSorted[i - 1])) continue;
-    /* v25.4：和记录台口径统一 —— 上一条在期间里就按期间结束算，
-       上一条自己填了结束时间就按它自己的结束算。以前历史是硬减 ts，
-       同一条记录在记录台显示「30 分钟」、在历史里显示「1 小时 40 分」。 */
-    const from = prevAnchorTs(recsSorted[i - 1], recsSorted[i].ts);
-    histDiff[recsSorted[i].id] = fmtDiff(recsSorted[i].ts - from);
-  }
+  /* 与记录台共用 buildRecordDiffMap()，保证历史页与首页时长口径永远一致 */
+  const histDiff = buildRecordDiffMap();
 
   for (let gi = groups.length - 1; gi >= 0; gi--) {
     const g = groups[gi];
@@ -7645,14 +7616,8 @@ function renderHistory() {
     day.className = "his-day";
     day.dataset.k = g.key;   /* v19：分组日期挂到 DOM 上，测试和定位都用得上 */
 
-    /* v25.4：历史里的期间 —— 以前只渲染 records/todos，过去那些天的期间整块都看不到
-       （用户翻了最近 7 天，一个期间都没有）。这里按和记录台一样的口径挑出当天的期间。 */
-    const daySpans = state.spans.filter(sp => {
-      const kStart = dayKey(sp.startTs);
-      const kEnd = sp.endTs ? dayKey(sp.endTs) : "";
-      if (kStart !== kEnd && kEnd) return kEnd === g.key;   /* 跨零点的归到结束那天 */
-      return kStart === g.key;
-    }).sort((x, y) => x.startTs - y.startTs);
+    /* 与记录台共用 spansForDay()，避免两处期间筛选口径漂移 */
+    const daySpans = spansForDay(g.key);
     const spanMatch = (sp) => toks.every(t => {
       if (isDateTok(t)) return true;                       /* 已经在这一天里了 */
       if (isTimeTok(t)) { const tt = t.length === 4 ? "0" + t : t; return fmtTime(sp.startTs) === tt || (sp.endTs && fmtTime(sp.endTs) === tt); }
@@ -7832,17 +7797,7 @@ function renderHistory() {
       }
 
       if (it.kind === "todo") {
-        const pill = document.createElement("span");
-        pill.className = "ti-pill st-" + rowSt;
-        pill.textContent = rowSt === "done" ? "完成" : rowSt === "doing" ? "进行中" : "待办";
-        pill.title = "点一下切换状态";
-        pill.setAttribute("role", "button");
-        pill.tabIndex = 0;
-        pill.addEventListener("click", () => toggleTodo(it.data.id));
-        pill.addEventListener("keydown", (ev) => {
-          if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(it.data.id); }
-        });
-        row.appendChild(pill);
+        row.appendChild(buildTodoPillEl(it.data));
       }
 
       const edit = document.createElement("button");
@@ -8488,14 +8443,10 @@ const manageModal = document.getElementById("manageModal");
 const mgList = document.getElementById("mgList");
 const mgForm = document.getElementById("mgForm");
 const mgInput = document.getElementById("mgInput");
-const colorRow = document.getElementById("colorRow");
 const btnReset = document.getElementById("btnReset");
 const btnCloseMg = document.getElementById("btnCloseMg");
 
-let pickedColor = MORANDI[0].hex;
-
 function openManage() {
-  pickedColor = MORANDI[0].hex;
   renderManage();
   manageModal.hidden = false;
   mgInput.focus();
@@ -8504,17 +8455,13 @@ function openManage() {
 function closeManage() { manageModal.hidden = true; }
 
 function renderManage() {
-  /* 词条列表 */
+  /* 词条列表（v25.9：去掉多余颜色配置，只留名称/次数/上下排序/删除） */
   mgList.innerHTML = "";
   if (state.words.length) {
     state.words.forEach((w, idx) => {
       const cnt = state.records.filter(r => r.wordId === w.id).length;
       const row = document.createElement("div");
       row.className = "mg-row";
-
-      const dot = document.createElement("span");
-      dot.className = "dot";
-      dot.style.background = w.color;
 
       const name = document.createElement("span");
       name.className = "name";
@@ -8562,7 +8509,7 @@ function renderManage() {
         toast("已删除「" + w.text + "」", "撤销", () => undoLast());
       });
 
-      row.append(dot, name, c, up, dn, del);
+      row.append(name, c, up, dn, del);
       mgList.appendChild(row);
     });
   } else {
@@ -8571,21 +8518,6 @@ function renderManage() {
     p.textContent = "还没有高频词，在下方添加一个吧";
     mgList.appendChild(p);
   }
-
-  /* 颜色选择 */
-  colorRow.querySelectorAll(".color-dot").forEach(n => n.remove());
-  MORANDI.forEach(c => {
-    const d = document.createElement("button");
-    d.type = "button";
-    d.className = "color-dot" + (c.hex === pickedColor ? " sel" : "");
-    d.style.background = c.hex;
-    d.setAttribute("aria-label", "颜色 " + c.key);
-    d.addEventListener("click", () => {
-      pickedColor = c.hex;
-      renderManage();
-    });
-    colorRow.appendChild(d);
-  });
 }
 
 mgForm.addEventListener("submit", (e) => {
@@ -8593,7 +8525,7 @@ mgForm.addEventListener("submit", (e) => {
   const text = mgInput.value.trim();
   if (!text) return;
   if (state.words.some(w => w.text === text)) { toast("这个词已经在了"); return; }
-  state.words.push({ id: uid(), text, color: pickedColor });
+  state.words.push({ id: uid(), text, color: MORANDI[0].hex });
   mgInput.value = "";
   saveState();
   renderWords();
@@ -8617,21 +8549,33 @@ btnReset.addEventListener("click", async (e) => {
 btnCloseMg.addEventListener("click", closeManage);
 manageModal.addEventListener("click", (e) => { if (e.target === manageModal) closeManage(); });
 document.getElementById("btnManage").addEventListener("click", openManage);
+/* v25.9（5.3）：统一 Escape 关闭表 —— 新加弹层即使忘了登记，兜底也会关闭当前可见的 .modal-mask */
+const MODAL_CLOSERS = {
+  confirmModal: () => settleConfirm(false),
+  sleepModal: () => { state.ui.sleepPromptSkipDay = sqToday(); saveState(); closeSleepModal(); },
+  manageModal: closeManage,
+  editModal: closeEdit,
+  [BACK_MODAL_ID]: closeBackModal,
+  placeModal: closePlaces,
+  pickModal: closePick,
+  cloudModal: closeCloud,
+  backupModal: closeBackups,
+  recoverModal: closeRecover,
+  diagModal: () => { document.getElementById("diagModal").hidden = true; },
+  mealPromptModal: closeMealPrompt,
+  photoViewerModal: closePhotoViewer,
+};
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (!document.getElementById("confirmModal").hidden) { settleConfirm(false); return; }
-  if (sleepModal && !sleepModal.hidden) { state.ui.sleepPromptSkipDay = sqToday(); saveState(); closeSleepModal(); return; }
-  if (!manageModal.hidden) closeManage();
-  if (!editModal.hidden) closeEdit();
-  if (!document.getElementById(BACK_MODAL_ID).hidden) closeBackModal();
-  if (!placeModal.hidden) closePlaces();
-  if (!pickModal.hidden) closePick();
-  if (!document.getElementById("cloudModal").hidden) closeCloud();
-  if (!document.getElementById("backupModal").hidden) closeBackups();
-  if (!document.getElementById("recoverModal").hidden) closeRecover();
-  if (!document.getElementById("diagModal").hidden) document.getElementById("diagModal").hidden = true;
-  if (mealPromptModal && !mealPromptModal.hidden) closeMealPrompt();
-  if (photoViewerModal && !photoViewerModal.hidden) closePhotoViewer();
+  const confirmEl = document.getElementById("confirmModal");
+  if (confirmEl && !confirmEl.hidden) { MODAL_CLOSERS.confirmModal(); return; }
+  const openMasks = [...document.querySelectorAll(".modal-mask:not([hidden])")];
+  if (openMasks.length) {
+    const top = openMasks[openMasks.length - 1];
+    if (top.id && typeof MODAL_CLOSERS[top.id] === "function") MODAL_CLOSERS[top.id]();
+    else top.hidden = true;
+    return;
+  }
   if (sidebar.classList.contains("open")) closeDrawer();
 });
 
@@ -8828,7 +8772,7 @@ fileImport.addEventListener("change", () => {
   reader.readAsText(file);
 });
 
-/* 全量重渲染：导入备份、应用云端数据等「整表替换」场景共用 */
+/* 全量重渲染（5.1）：导入备份、云同步整表替换后，补全所有视图（含备忘/复盘/食堂/睡眠）统一刷新 */
 function rerenderAll() {
   applySidebar();
   applyMovesToggle();
@@ -8839,8 +8783,10 @@ function rerenderAll() {
   renderTimeline();
   if (typeof renderSpanBar === "function") renderSpanBar();
   renderTodos();
+  if (typeof renderMemos === "function") renderMemos();
   renderHealth();
   renderHistory();
+  if (typeof renderReview === "function") renderReview();
   if (typeof renderCanteen === "function") renderCanteen();
   route();
 }
@@ -10502,7 +10448,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.8 · 2026-12-13");
+    add("版本", "v25.9 · 2026-12-13");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
