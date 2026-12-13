@@ -2031,17 +2031,25 @@ textarea.ta-auto {
 .lg-item.enter { animation: tl-in 320ms var(--ease); }
 .lg-item.leaving { animation: row-out 180ms var(--ease) forwards; }
 
-/* ---------- 管理弹层 ---------- */
+/* ---------- 管理弹层（v25.11：遮罩层上下过扫，手机浏览器隐藏底栏时底部绝不露白条） ---------- */
 .modal-mask {
   position: fixed; inset: 0;
-  background: var(--scrim);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  background: transparent;
   display: grid;
   place-items: center;
   padding: 20px;
   z-index: 50;
   animation: fade-in 180ms var(--ease);
+}
+.modal-mask::before {
+  content: "";
+  position: fixed;
+  top: -80px; right: 0; bottom: -140px; left: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  pointer-events: none;
+  z-index: -1;
 }
 .modal-mask[hidden] { display: none; }
 @keyframes fade-in { from { opacity: 0; } }
@@ -2411,8 +2419,11 @@ textarea.ta-auto {
 
 .menu-btn { display: none; }
 
+/* v25.11：抽屉遮罩上下过扫 + 打开时锁住底层滚动，手机动态地址栏收起时底部不再露出一截未模糊的白条 */
 .side-backdrop {
-  position: fixed; inset: 0;
+  position: fixed;
+  top: -80px; right: 0; bottom: -140px; left: 0;
+  min-height: 100lvh;
   background: var(--scrim);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
@@ -2420,6 +2431,7 @@ textarea.ta-auto {
   animation: fade-in 180ms var(--ease);
 }
 .side-backdrop[hidden] { display: none; }
+body.drawer-open { overflow: hidden; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
@@ -2428,7 +2440,13 @@ textarea.ta-auto {
   .menu-btn { display: grid; }
   .sidebar {
     position: fixed;
-    left: 0; top: 0;
+    left: 0; top: 0; bottom: 0;
+    height: 100dvh;
+    min-height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-top: calc(18px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
     transform: translateX(-100%);
     transition: transform 240ms var(--ease), width 240ms var(--ease);
     box-shadow: var(--shadow-pop);
@@ -10551,7 +10569,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.10 · 2026-12-13");
+    add("版本", "v25.11 · 2026-12-13");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
