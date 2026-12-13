@@ -242,8 +242,22 @@ a { color: inherit; text-decoration: none; }
 .side-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 28px;
+  gap: 3px;
+  margin-top: 20px;
+}
+.side-group-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: .08em;
+  padding: 10px 12px 4px;
+  user-select: none;
+}
+.side-group-lbl:first-child { padding-top: 2px; }
+.side-divider {
+  height: 1px;
+  background: var(--line-soft);
+  margin: 8px 6px;
 }
 
 .nav-item {
@@ -264,7 +278,7 @@ a { color: inherit; text-decoration: none; }
 .nav-item.action { width: 100%; }
 .nav-item.action:hover { color: var(--text); }
 
-.side-foot { margin-top: auto; padding-top: 16px; }
+.side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .side-actions { display: flex; flex-direction: column; gap: 2px; }
 .foot-note {
   font-size: 11px;
@@ -298,6 +312,7 @@ a { color: inherit; text-decoration: none; }
 
 .sidebar.collapsed .brand-name,
 .sidebar.collapsed .nav-item .label,
+.sidebar.collapsed .side-group-lbl,
 .sidebar.collapsed .foot-note { display: none; }
 .sidebar.collapsed .nav-item { justify-content: center; padding: 10px 0; }
 .sidebar.collapsed .brand-mark { display: none; }
@@ -2294,18 +2309,17 @@ textarea.ta-auto {
 .diag-row.bad { background: var(--danger-soft); }
 .diag-row.bad .v { color: var(--danger-deep); }
 
-/* ---------- 顶栏（参考 growth-desk：日期 + 实时时钟 + 本地标识） ---------- */
+/* ---------- 顶栏（日期 + 时钟 + 到最新 / 回首页 + 本地标识） ---------- */
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  min-height: 48px;
-  margin-bottom: 22px;
-  padding-bottom: 14px;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 16px;
+  padding: 6px 0 11px;
   border-bottom: 1px solid var(--line-soft);
-  /* ★ v22.4：翻页按钮住在这条里，所以它必须钉住 —— 否则往下读就够不着了。
-     ::before / ::after 把上下两条缝隙也刷成底色，滚动时内容不会从缝里透出来。 */
+  /* ★ v25.8：吸顶固定，把「到最新」「回首页」和日期时钟放在同一行，彻底去掉右侧悬浮条 */
   position: sticky;
   top: 0;
   z-index: 38;
@@ -2323,13 +2337,46 @@ textarea.ta-auto {
 .topbar::before { bottom: 100%; height: 60px; }
 .topbar::after  {
   top: 100%;
-  height: 22px;
-  box-shadow: 0 9px 14px -10px rgba(61, 58, 54, .16);
+  height: 16px;
+  box-shadow: 0 8px 12px -10px rgba(61, 58, 54, .14);
 }
-.top-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.top-date { font-size: 13px; color: var(--text-2); letter-spacing: .04em; font-variant-numeric: tabular-nums; }
-.top-right { display: flex; align-items: center; gap: 12px; flex: none; }
-.top-clock { font-size: 13px; color: var(--text-2); letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+.top-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.top-date { font-size: 13px; color: var(--text-2); letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-clock { font-size: 12.5px; color: var(--text-3); letter-spacing: .04em; font-variant-numeric: tabular-nums; flex: none; }
+.top-right { display: flex; align-items: center; gap: 6px; flex: none; }
+.top-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-2);
+  background: var(--surface-soft);
+  flex: none;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), transform 120ms var(--ease);
+}
+.top-act svg { width: 14px; height: 14px; flex: none; }
+.top-act:hover { color: var(--text); background: var(--surface-softer); }
+.top-act:active { transform: scale(.93); }
+.top-act.icon-only { width: 30px; padding: 0; border-radius: 50%; }
+@media (max-width: 560px) {
+  .topbar { margin-bottom: 12px; gap: 6px; }
+  .top-left { gap: 6px; }
+  .top-date { font-size: 12.5px; }
+  .top-clock { font-size: 12px; }
+  .top-act { height: 29px; padding: 0 7px; font-size: 11.5px; }
+  .top-act.icon-only { width: 29px; padding: 0; }
+  .local-badge { padding: 4px 7px; gap: 3px; font-size: 11px; }
+  .local-badge .label { display: none; }
+  .view-head { margin-bottom: 12px; gap: 8px; }
+  .view-head h2 { font-size: 17.5px; }
+  .head-right { gap: 4px; }
+  .head-right .ghost-btn { padding: 4px 8px; font-size: 12px; }
+}
 .local-badge {
   display: inline-flex;
   align-items: center;
@@ -2381,12 +2428,11 @@ textarea.ta-auto {
   animation: fade-in 180ms var(--ease);
 }
 .side-backdrop[hidden] { display: none; }
-body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 900px) {
-  .main { padding: 28px 20px 64px; }
-  .card { padding: 20px 18px 16px; }
+  .main { padding: 14px 16px 56px; }
+  .card { padding: 14px 15px 14px; }
   .menu-btn { display: grid; }
   .sidebar {
     position: fixed;
@@ -2738,90 +2784,56 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 .sq-state.on { color: var(--accent-deep); }
 
 /* ============================================================
-   v22-2：常驻的「回首页」悬浮按钮（v22.2 起不再按滚动显隐）
+   v25.8：首屏待办折叠按钮 + 吃饭弹窗 + 食堂随机抽签与照片墙
    ============================================================ */
-/* 悬浮操作组：整组一起显隐，避免三个按钮各冒各的 */
-/* ★ v22.4：按钮组整体搬进顶部条的空档里 —— 完全离开内容区，
-   滚到哪里都压不到录入框和加号，也就彻底不需要「避让」「淡出」那套补救了。 */
-/* v25.3：翻页 / 到最新 / 回首页 —— 从顶栏搬出来，钉在屏幕右边缘。
-   ① 不占内容宽度（贴着 390px 屏的右侧留白）② 组本身 pointer-events:none，
-      只有按钮收点击，空白处照样能滑能点，绝不妨碍记录 */
-.fab-stack {
-  position: fixed;
-  right: 1px;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 45;   /* v25.3：低于弹层遮罩（50），弹层打开时它就老实待在下层，不会浮在暗底上 */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 2px;
-  pointer-events: none;
-}
-.fab-stack > * { pointer-events: auto; }
-.fab-stack.moving { opacity: .6; }
-.fab-btn {
-  width: 32px; height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--text-2);
-  background: transparent;
-  border: 1px solid transparent;
-  transition: transform 150ms var(--ease), opacity 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
-}
-.fab-btn:hover { color: var(--text); background: var(--surface-soft); }
-.fab-btn svg { width: 16px; height: 16px; }
-.fab-btn:active { transform: scale(.92); }
-/* 到顶 / 到底：按钮变淡且点不动，位置仍在，不会跳来跳去 */
-.fab-btn.off { opacity: .28; pointer-events: none; }
-.to-top {
+.todo-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 28px;
-  padding: 0 9px 0 6px;
-  border-radius: var(--radius-pill);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: .02em;
+  font-size: 12.5px;
   color: var(--text-2);
-  background: transparent;
-  border: 1px solid transparent;
-  transition: transform 150ms var(--ease), background 150ms var(--ease), color 150ms var(--ease);
+  background: var(--surface-soft);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-.to-top:hover { color: var(--text); background: var(--surface-soft); }
-.to-top svg { width: 14px; height: 14px; flex: none; }
-.to-top:active { transform: scale(.95); }
+.todo-toggle-btn:hover { color: var(--text); background: var(--surface-softer); }
+.todo-toggle-btn.on { background: var(--accent-soft); color: var(--accent-deep); font-weight: 550; }
+.todo-add[hidden] { display: none !important; }
 
-/* v25.3：右侧悬浮条里的按钮 —— 半透明小圆钮，摸一下变实 */
-.fab-stack .fab-btn,
-.fab-stack .to-top {
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: var(--fab-bg, rgba(255, 255, 255, .78));
-  border: 1px solid var(--fab-line, rgba(120, 110, 100, .12));
-  box-shadow: 0 1px 5px var(--fab-shadow, rgba(90, 80, 70, .10));
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  opacity: .62;
-}
-.fab-stack .fab-btn:hover,
-.fab-stack .to-top:hover { opacity: 1; background: var(--surface-hi); color: var(--text); }
-.fab-stack .fab-btn:active,
-.fab-stack .to-top:active { opacity: 1; transform: scale(.92); }
-.fab-stack .to-top span { display: none; }
-/* 到顶 / 到底：对应按钮明显变淡（盖过上面 .62 的基础透明度） */
-.fab-stack .to-top svg { width: 15px; height: 15px; }
-.fab-stack .fab-btn.off { opacity: .2; pointer-events: none; }
-@media (min-width: 901px) {
-  .fab-stack { right: 16px; }
-}
+/* 吃饭弹窗 & 食堂升级 */
+.mp-seg { display: inline-flex; gap: 4px; background: var(--surface-soft); padding: 3px; border-radius: var(--radius-pill); margin-bottom: 12px; }
+.mp-seg button { padding: 5px 14px; border-radius: var(--radius-pill); font-size: 13px; color: var(--text-2); transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.mp-seg button.active { background: var(--surface-hi); color: var(--text); font-weight: 600; box-shadow: var(--shadow-btn); }
+.mp-recent { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.mp-recent-chip { padding: 4px 10px; border-radius: var(--radius-pill); background: var(--surface-soft); color: var(--text-2); font-size: 12.5px; transition: background var(--dur) var(--ease), color var(--dur) var(--ease); }
+.mp-recent-chip:hover { background: var(--accent-soft); color: var(--accent-deep); }
+.mp-photo-row { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.mp-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); flex: none; cursor: pointer; }
+
+.ct-roll-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ct-roll-btn { padding: 9px 15px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: 13.5px; font-weight: 600; flex: none; transition: transform 120ms var(--ease), background var(--dur) var(--ease); }
+.ct-roll-btn:active { transform: scale(.96); }
+.ct-roll-res { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-deep); }
+.ct-roll-res[hidden] { display: none; }
+.ct-roll-res img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; flex: none; cursor: pointer; }
+.ct-roll-res .tx { font-size: 14px; font-weight: 600; line-height: 1.45; }
+.ct-roll-res .sub { font-size: 12px; color: var(--text-2); font-weight: 400; margin-top: 2px; }
+
+.ct-recent-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ct-recent-card { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 12px; background: var(--surface-soft); }
+.ct-recent-thumb { width: 52px; height: 52px; object-fit: cover; border-radius: 9px; border: 1px solid var(--line); flex: none; cursor: pointer; }
+.ct-recent-info { flex: 1; min-width: 0; }
+.ct-recent-main { font-size: 13.5px; font-weight: 550; color: var(--text); word-break: break-word; line-height: 1.4; }
+.ct-recent-meta { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
+
+.ct-details { margin-top: 12px; border: 1px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; background: var(--surface-soft); }
+.ct-details summary { cursor: pointer; font-size: 13px; color: var(--text-2); font-weight: 550; list-style: none; display: flex; align-items: center; justify-content: space-between; }
+.ct-details summary::-webkit-details-marker { display: none; }
+.ct-details[open] summary { margin-bottom: 10px; }
+
+.photo-viewer-img { max-width: 100%; max-height: 70vh; border-radius: 12px; display: block; margin: 0 auto 12px; object-fit: contain; }
+
 /* 桌面端：卡片更宽，输入框和字号跟着放大，别让两行元素挤在左边一小坨 */
 @media (min-width: 901px) {
   .sleep-quick { padding: 16px 18px 15px; gap: 9px; }
@@ -2833,19 +2845,10 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
   .sq-title-sm { font-size: 14px; }
   .sq-tip { font-size: 12px; }
 }
-@media (max-width: 900px) {
-  /* 窄屏顶部条更挤：回首页收成纯图标，把宽度让给日期和时钟 */
-  .to-top { width: 30px; height: 30px; padding: 0; justify-content: center; gap: 0; }
-  .to-top span { display: none; }
-  .to-top svg { width: 15px; height: 15px; }
-  /* v25.6：加大按钮间距到 8px 减少上下误触，同时宽度保持 30px 不压内容区 */
-  .fab-stack { gap: 8px; }
-}
 @media (max-width: 560px) {
   .sq-title { font-size: 17.5px; }
   .sq-num { width: 42px; height: 29px; }
   .sq-state { font-size: 11px; }
-  .fab-btn { width: 30px; height: 30px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2864,7 +2867,7 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 .rv-daynav .rv-date { flex: 1; text-align: center; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-daynav .ghost-btn { padding: 5px 8px; flex: none; }
 .rv-backtoday { text-align: center; margin-bottom: 12px; }
-.rv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.rv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
 .rv-cell { background: var(--surface-soft); border-radius: 10px; padding: 9px 10px; min-width: 0; }
 .rv-cell .k { font-size: 11.5px; color: var(--text-3); margin-bottom: 3px; }
 .rv-cell .v { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -2927,6 +2930,7 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
     </div>
 
     <nav class="side-nav">
+      <div class="side-group-lbl">日常</div>
       <a class="nav-item active" href="#/record" data-view="record" title="记录台">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>
         <span class="label">记录台</span>
@@ -2935,29 +2939,27 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m9.5 15.5 1.8 1.8 3.2-3.6"/></svg>
         <span class="label">历史记录</span>
       </a>
-      <a class="nav-item" href="#/memo" data-view="memo" title="备忘录">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9.5L20 8v12.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1Z"/><path d="M15 3.5V8h4.5"/><path d="M8.5 12.5h8M8.5 16.5h5.5"/></svg>
-        <span class="label">备忘录</span>
-      </a>
-      <a class="nav-item" href="#/ledger" data-view="ledger" title="记账">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2.5"/><circle cx="12" cy="13" r="2.6"/><path d="M6.5 7V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1"/></svg>
-        <span class="label">记账</span>
-      </a>
       <a class="nav-item" href="#/todo" data-view="todo" title="待办清单">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6h10M9.5 12h10M9.5 18h10"/><path d="m3.5 6 1.2 1.2L7 5.6M3.5 12l1.2 1.2L7 11.6M3.5 18l1.2 1.2L7 17.6"/></svg>
         <span class="label">待办清单</span>
       </a>
+      <a class="nav-item" href="#/memo" data-view="memo" title="备忘录">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9.5L20 8v12.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-16a1 1 0 0 1 1-1Z"/><path d="M15 3.5V8h4.5"/><path d="M8.5 12.5h8M8.5 16.5h5.5"/></svg>
+        <span class="label">备忘录</span>
+      </a>
+      <div class="side-divider" aria-hidden="true"></div>
+      <div class="side-group-lbl">专题</div>
       <a class="nav-item" href="#/health" data-view="health" title="健康数据">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.6 4 10.2A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.6c0 5.4-8 10.3-8 10.3Z"/><path d="m8.6 13.2 1.9-2.2 1.7 1.9 2.3-3.4"/></svg>
         <span class="label">健康数据</span>
       </a>
-      <a class="nav-item" href="#/review" data-view="review" title="复盘">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-5"/><path d="M2.5 20h19"/></svg>
-        <span class="label">复盘</span>
-      </a>
       <a class="nav-item" href="#/canteen" data-view="canteen" title="食堂饭菜">
         <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5h16a8 8 0 0 1-16 0Z"/><path d="M9 8.5c0-1.2 1-1.4 1-2.6M13.5 8.5c0-1.2 1-1.4 1-2.6"/></svg>
         <span class="label">食堂饭菜</span>
+      </a>
+      <a class="nav-item" href="#/review" data-view="review" title="复盘">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-5"/><path d="M2.5 20h19"/></svg>
+        <span class="label">复盘</span>
       </a>
     </nav>
 
@@ -3003,33 +3005,23 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
         <span class="top-date" id="topDate"></span>
-      </div>
-      <!-- v25.3：翻页 / 到最新 / 回首页 搬到屏幕右侧悬浮（不再占顶栏） -->
-      <div class="top-right">
         <span class="top-clock" id="topClock"></span>
+      </div>
+      <!-- v25.8：去掉右侧悬浮条和上翻/下翻，只留「到最新」「回首页」固定在顶栏 -->
+      <div class="top-right">
+        <button class="top-act" id="btnToLatest" type="button" aria-label="跳到最新一条记录" title="一步到最新">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m7 14 5 5 5-5"/></svg>
+          <span>最新</span>
+        </button>
+        <button class="top-act icon-only" id="btnToTop" type="button" aria-label="回到首页顶部" title="回首页">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.9 12 3.6l8.8 7.3"/><path d="M5.6 9.7V20.2h12.8V9.7"/></svg>
+        </button>
         <span class="local-badge" id="localBadge" role="button" tabindex="0" title="点击打开云同步设置">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
           <span class="label">仅本地</span>
         </span>
       </div>
     </header>
-
-    <!-- v25.3：右侧悬浮操作条 —— 贴在屏幕右边缘，空白处可穿透点击，不挡记录 -->
-    <div class="fab-stack" id="fabStack">
-      <button class="fab-btn" id="btnPageUp" type="button" aria-label="往上翻一屏" title="往上翻一屏">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
-      </button>
-      <button class="fab-btn" id="btnPageDown" type="button" aria-label="往下翻一屏" title="往下翻一屏">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-      </button>
-      <button class="fab-btn" id="btnToLatest" type="button" aria-label="跳到最新一条记录" title="一步到最新">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 5 6 6 6-6"/><path d="m6 12 6 6 6-6"/></svg>
-      </button>
-      <button class="to-top" id="btnToTop" type="button" aria-label="回到首页顶部" title="回到首页">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 10.9 12 3.6l8.8 7.3"/><path d="M5.6 9.7V20.2h12.8V9.7"/></svg>
-        <span>回首页</span>
-      </button>
-    </div>
 
     <!-- 视图一：记录台（默认主页） -->
     <section class="view active" id="view-record">
@@ -3059,6 +3051,7 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
           <div class="na-tools">
             <button type="button" class="clock-btn" data-clock data-back-open aria-label="选择要记到的时间" title="记到别的时间点（如刚才 14:20）">现在</button>
             <button type="button" class="ghost-btn span-btn" id="btnSpanStart" title="新建一个期间（一心多用）：可以顺手填开始和结束时间">期间</button>
+            <button type="button" class="todo-toggle-btn" id="btnTodoToggle" aria-expanded="false" title="展开 / 收起当天待办输入框">+ 待办</button>
           </div>
         </form>
         <div class="span-bar" id="spanBar" hidden>
@@ -3068,7 +3061,7 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
           <button type="button" class="ghost-btn" id="btnSpanEnd">结束期间</button>
         </div>
         <div class="back-badge" id="backBadge" hidden></div>
-        <form class="note-add todo-add" id="todoInlineForm" autocomplete="off">
+        <form class="note-add todo-add" id="todoInlineForm" autocomplete="off" hidden>
           <span class="ti-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/></svg></span>
           <textarea id="todoInlineInput" class="pill-input ta-auto ta-enter" rows="1" placeholder="添加当天待办，点 + 保存" maxlength="60"></textarea>
           <button type="submit" class="add-btn ti-add" aria-label="保存待办">+</button>
@@ -3109,56 +3102,7 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
       </div>
     </section>
 
-    <!-- 视图二：记账 -->
-    <section class="view" id="view-ledger">
-      <header class="view-head">
-        <h2>记账</h2>
-        <div class="head-right">
-          <span class="view-sub" id="ledgerMonthLine"></span>
-          <span class="count" id="ledgerCount"></span>
-        </div>
-      </header>
-      <div class="card">
-        <!-- v25.2：默认只看今天，新账在上面 -->
-        <div class="seg lg-range" id="lgRange" role="group" aria-label="账目范围">
-          <button type="button" class="seg-btn active" data-range="day">今天</button>
-          <button type="button" class="seg-btn" data-range="month">本月</button>
-          <button type="button" class="seg-btn" data-range="all">全部</button>
-        </div>
-        <div class="lg-stats">
-          <div class="lg-stat"><div class="k">今日支出</div><div class="v exp" id="statExpToday">¥0</div></div>
-          <div class="lg-stat"><div class="k">今日收入</div><div class="v inc" id="statIncToday">¥0</div></div>
-          <div class="lg-stat"><div class="k">本月支出</div><div class="v" id="statExpMonth">¥0</div></div>
-        </div>
-
-        <form class="lg-form" id="lgForm" autocomplete="off">
-          <div class="seg" id="lgType" role="group" aria-label="收支类型">
-            <button type="button" class="seg-btn active" data-type="expense">支出</button>
-            <button type="button" class="seg-btn" data-type="income">收入</button>
-          </div>
-          <input id="lgAmount" class="pill-input" type="number" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal">
-          <textarea id="lgNote" class="pill-input ta-auto ta-enter" rows="1" placeholder="备注（可选）" maxlength="30"></textarea>
-          <button type="submit" class="add-btn" aria-label="保存记账">+</button>
-        </form>
-
-        <div class="cat-row" id="catRow"><span class="lbl">分类</span></div>
-
-        <!-- v25.6：记账提醒开关与触发词从「复盘」搬回「记账」页，用折叠区不占首屏 -->
-        <details class="lg-prompt-cfg" id="lgPromptCfg">
-          <summary><span>记账弹窗提醒设置</span><span class="count" id="lgPromptCfgState"></span></summary>
-          <div class="rv-wordrow" style="margin-bottom:0;">
-            <label class="rv-switch"><input type="checkbox" id="lgPromptOn"><span>记录台出现触发词时，弹出记账确认</span></label>
-            <div class="rv-chips" id="lgPromptWordList"></div>
-            <form class="mg-add" id="lgPromptWordForm" autocomplete="off">
-              <input id="lgPromptWordInput" class="pill-input" type="text" maxlength="6" placeholder="触发词，如：买">
-              <button type="submit" class="add-btn" aria-label="添加触发词">+</button>
-            </form>
-          </div>
-        </details>
-
-        <div class="lg-list" id="ledgerList"></div>
-      </div>
-    </section>
+    <!-- v25.8：记账界面已移除（历史账目仍保留在本地数据与备份中） -->
 
     <!-- 视图五：健康数据 -->
     <section class="view" id="view-health">
@@ -3275,12 +3219,26 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
       </div>
     </section>
 
-    <!-- 视图九：食堂饭菜 -->
+    <!-- 视图：食堂饭菜（v25.8：吃饭弹窗随手拍 + 随机抽一顿 + 最近吃过照片墙） -->
     <section class="view" id="view-canteen">
       <header class="view-head">
         <h2>食堂饭菜</h2>
         <div class="head-right"><span class="count" id="ctCount"></span></div>
       </header>
+      <div class="card">
+        <div class="ct-roll-box">
+          <button type="button" class="ct-roll-btn" id="ctRollBtn">🎲 不知道吃啥？帮我抽一顿</button>
+          <label class="rv-switch" style="margin:0; font-size:12.5px; color:var(--text-2);">
+            <input type="checkbox" id="mealPromptOn" checked>
+            <span>记「吃饭」时弹窗问我吃了啥</span>
+          </label>
+        </div>
+        <div class="ct-roll-res" id="ctRollRes" hidden></div>
+        <div id="ctRecentWrap" hidden style="margin-top:14px;">
+          <div class="ct-sub" style="margin-top:0;">最近吃过（点照片查看大图）</div>
+          <div class="ct-recent-list" id="ctRecentList"></div>
+        </div>
+      </div>
       <div class="card">
         <div class="rv-daynav">
           <button type="button" class="ghost-btn" id="ctPrev">← 前一天</button>
@@ -3289,23 +3247,23 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
         </div>
         <div class="rv-backtoday"><button type="button" class="ghost-btn" id="ctToday" hidden>回到今天</button></div>
         <div id="ctMeals"></div>
-      </div>
-      <div class="card">
-        <h3 class="rv-sec-title">我的食堂 &amp; 菜品库</h3>
-        <form class="mg-add" id="ctCanteenForm" autocomplete="off">
-          <input id="ctCanteenInput" class="pill-input" type="text" maxlength="12" placeholder="新增食堂，如「一食堂」">
-          <button type="submit" class="add-btn" aria-label="新增食堂">+</button>
-        </form>
-        <div class="rv-chips" id="ctCanteenList"></div>
-        <div class="ct-quick" style="margin-top:10px;">
-          <select id="ctDishCanteen" class="ct-sel" aria-label="菜品归属食堂"></select>
-          <form class="mg-add" id="ctDishForm" autocomplete="off" style="flex:1; margin-bottom:0;">
-            <input id="ctDishInput" class="pill-input" type="text" maxlength="16" placeholder="新增菜品，如「番茄炒蛋」">
-            <button type="submit" class="add-btn" aria-label="新增菜品">+</button>
+        <details class="ct-details" id="ctManageDetails">
+          <summary><span>管理食堂与菜品库（可选）</span><span class="count" id="ctManageSummary"></span></summary>
+          <form class="mg-add" id="ctCanteenForm" autocomplete="off">
+            <input id="ctCanteenInput" class="pill-input" type="text" maxlength="12" placeholder="新增食堂，如「一食堂」">
+            <button type="submit" class="add-btn" aria-label="新增食堂">+</button>
           </form>
-        </div>
-        <div class="rv-chips" id="ctDishList"></div>
-        <p class="modal-sub" style="margin-top:8px;">照片只存在这台设备上、不上云；本地存满 60 张会自动清理最旧的。</p>
+          <div class="rv-chips" id="ctCanteenList"></div>
+          <div class="ct-quick" style="margin-top:10px;">
+            <select id="ctDishCanteen" class="ct-sel" aria-label="菜品归属食堂"></select>
+            <form class="mg-add" id="ctDishForm" autocomplete="off" style="flex:1; margin-bottom:0;">
+              <input id="ctDishInput" class="pill-input" type="text" maxlength="16" placeholder="新增菜品，如「番茄炒蛋」">
+              <button type="submit" class="add-btn" aria-label="新增菜品">+</button>
+            </form>
+          </div>
+          <div class="rv-chips" id="ctDishList"></div>
+          <p class="modal-sub" style="margin:8px 0 0;">照片只存在这台设备上、不上云；本地存满 60 张会自动清理最旧的。</p>
+        </details>
       </div>
     </section>
 
@@ -3445,70 +3403,7 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
   </div>
 </div>
 
-<!-- 编辑记账弹层 -->
-<div class="modal-mask" id="lgEditModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lgEditTitle">
-    <h3 id="lgEditTitle">编辑记账</h3>
-    <div class="edit-field">
-      <span class="lbl">类型</span>
-      <div class="seg" id="lgEditType" role="group" aria-label="收支类型">
-        <button type="button" class="seg-btn active" data-type="expense">支出</button>
-        <button type="button" class="seg-btn" data-type="income">收入</button>
-      </div>
-    </div>
-    <div class="edit-time">
-      <div class="edit-field">
-        <span class="lbl">金额</span>
-        <input id="lgEditAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
-      </div>
-      <div class="edit-field">
-        <span class="lbl">日期</span>
-        <input id="lgEditDate" type="date">
-      </div>
-    </div>
-    <div class="edit-time">
-      <div class="edit-field">
-        <span class="lbl">时间</span>
-        <div class="tp-wrap" data-timefield>
-          <input id="lgEditTime" class="tp-native" type="time" tabindex="-1" aria-hidden="true">
-          <button type="button" class="tp-trigger" data-tp-open>--:--</button>
-        </div>
-      </div>
-      <div class="edit-field">
-        <span class="lbl">备注（可选）</span>
-        <textarea id="lgEditNote" class="ta-modal ta-sm" rows="1" maxlength="30" autocomplete="off"></textarea>
-      </div>
-    </div>
-    <div class="edit-field">
-      <span class="lbl">分类</span>
-      <div class="cat-row" id="lgEditCatRow"></div>
-    </div>
-    <div class="mg-foot">
-      <button class="ghost-btn danger" id="btnLgEditDelete">删除</button>
-      <div class="foot-right">
-        <button class="ghost-btn" id="btnLgEditCancel">取消</button>
-        <button class="primary-btn" id="btnLgEditSave">保存</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- 记账分类管理弹层 -->
-<div class="modal-mask" id="catModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="catTitle">
-    <h3 id="catTitle">记账分类</h3>
-    <p class="modal-sub">可增删改名、点色点换颜色；删除后原有账目自动归入「其他」</p>
-    <div id="catList"></div>
-    <form class="mg-add" id="catForm" autocomplete="off">
-      <input id="catInput" type="text" placeholder="新增分类，如「宠物」" maxlength="8">
-      <button type="submit" class="add-btn" aria-label="新增分类">+</button>
-    </form>
-    <div class="mg-foot">
-      <button class="ghost-btn" id="btnCatDefault">恢复默认</button>
-      <button class="ghost-btn" id="btnCatClose">完成</button>
-    </div>
-  </div>
-</div>
+<!-- v25.8：记账编辑/分类管理弹层已移除 -->
 
 <div class="modal-mask" id="cloudModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cloudTitle">
@@ -3610,29 +3505,50 @@ body.drawer-open .fab-stack { opacity: 0; pointer-events: none; }
 
 
 <div class="toast" id="toast" role="status"></div>
-<!-- v24：关键词触发记账确认弹窗（金额/备注自动预填，点确认才入账） -->
-<div class="modal-mask" id="lgPromptModal" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="lgPromptTitle">
-    <h3 id="lgPromptTitle">记一笔账？</h3>
-    <p class="modal-sub" id="lgPromptSrc"></p>
-    <form id="lgPromptFormModal" autocomplete="off">
-      <div class="edit-field">
-        <span class="lbl">金额</span>
-        <input id="lgPromptAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00">
+<!-- v25.8：记录吃饭时弹窗问「吃了什么」并支持拍照 / 选图上传 -->
+<div class="modal-mask" id="mealPromptModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+    <h3 id="mpTitle">这顿吃了什么？</h3>
+    <p class="modal-sub" id="mpSrc">记下来以后不知道吃啥就能翻着看</p>
+    <form id="mpForm" autocomplete="off">
+      <div class="mp-seg" id="mpSlotSeg" role="group" aria-label="餐次">
+        <button type="button" data-slot="b">早餐</button>
+        <button type="button" data-slot="l" class="active">午餐</button>
+        <button type="button" data-slot="d">晚餐</button>
       </div>
       <div class="edit-field">
-        <span class="lbl">备注</span>
-        <textarea id="lgPromptNote" class="ta-modal ta-sm ta-enter" rows="1" maxlength="30" placeholder="买了什么"></textarea>
+        <span class="lbl">吃了什么（可只拍照不打字）</span>
+        <textarea id="mpDish" class="ta-modal ta-sm ta-enter" rows="1" maxlength="60" placeholder="如：二食堂黄焖鸡、牛肉面"></textarea>
       </div>
-      <div class="cat-row" id="lgPromptCats"><span class="lbl">分类</span></div>
+      <div class="mp-recent" id="mpRecent" hidden></div>
+      <div class="mp-photo-row">
+        <img id="mpPhotoImg" class="mp-thumb" alt="饭菜照片" hidden>
+        <div class="ct-photo-btns">
+          <button type="button" class="ghost-btn" id="mpPickPhoto">📷 拍照 / 选图</button>
+          <button type="button" class="ghost-btn" id="mpDelPhoto" hidden>移除照片</button>
+        </div>
+        <input type="file" id="mpPhotoFile" accept="image/*" hidden>
+      </div>
+      <p class="modal-sub" style="margin:4px 0 12px; font-size:11.5px;">照片仅存本机（最多 60 张），不上传云端</p>
       <div class="mg-foot">
-        <button type="button" class="ghost-btn" id="lgPromptMute" title="关闭弹窗，以后可在记账页重新打开">不再提醒</button>
+        <button type="button" class="ghost-btn" id="mpMute" title="关闭弹窗，以后可在食堂饭菜页重新打开">不再提醒</button>
         <div class="foot-right">
-          <button type="button" class="ghost-btn" id="lgPromptSkip">跳过</button>
-          <button type="submit" class="primary-btn" id="lgPromptSave">记入账本</button>
+          <button type="button" class="ghost-btn" id="mpSkip">跳过</button>
+          <button type="submit" class="primary-btn" id="mpSave">记下来</button>
         </div>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- 饭菜照片大图查看 -->
+<div class="modal-mask" id="photoViewerModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="查看饭菜照片">
+    <img id="photoViewerImg" class="photo-viewer-img" alt="饭菜大图">
+    <p class="modal-sub" id="photoViewerCap" style="text-align:center; margin-bottom:10px;"></p>
+    <div class="mg-foot" style="justify-content:center;">
+      <button type="button" class="ghost-btn" id="btnPhotoViewerClose">关闭</button>
+    </div>
   </div>
 </div>
 
@@ -3741,7 +3657,7 @@ function defaultSync() {
 function defaultState() {
   return {
     version: 2,
-    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, theme: "auto", sleepPromptOn: true, sleepPromptSkipDay: "" },
+    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, mealPromptOn: true, theme: "auto", sleepPromptOn: true, sleepPromptSkipDay: "" },
     words: DEFAULT_WORDS.map((w, i) => ({ id: "w" + (i + 1), text: w.text, color: w.color })),
     places: DEFAULT_PLACES.map((p, i) => ({ id: "p" + (i + 1), name: p })), // 识别地址库
     records: [],   // { id, wordId, wordText, color, combo, placeId, noPlace, spanId, ts }
@@ -3857,7 +3773,8 @@ function normalizeState(d) {
     s.ui.wordsFolded = !!d.ui.wordsFolded; /* 高频词收起状态：刷新后保持 */
     s.ui.lastNudge = Number(d.ui.lastNudge) > 0 ? Math.floor(Number(d.ui.lastNudge)) : 0;
     s.ui.showMoves = d.ui.showMoves !== false;
-    s.ui.lgPromptOn = d.ui.lgPromptOn !== false; /* v24 记账提醒开关：默认开，老数据视为开 */
+    s.ui.lgPromptOn = d.ui.lgPromptOn !== false; /* 保留字段兼容老数据 */
+    s.ui.mealPromptOn = d.ui.mealPromptOn !== false; /* v25.8：记录吃饭时弹窗问吃了啥（默认开） */
     /* v25.4 外观：auto 跟随系统 / light / dark；老数据没有这个字段就当 auto */
     s.ui.theme = ["auto", "light", "dark"].includes(d.ui.theme) ? d.ui.theme : "auto";
     /* v25.6 每日睡眠弹窗偏好（仅本机） */
@@ -4341,7 +4258,7 @@ document.getElementById("btnCollapse").addEventListener("click", () => {
   applySidebar();
 });
 
-const VIEWS = ["record", "history", "memo", "ledger", "todo", "health", "review", "canteen"];
+const VIEWS = ["record", "history", "memo", "todo", "health", "review", "canteen"];
 function route() {
   const v = (location.hash || "").replace(/^#\/?/, "");
   const name = VIEWS.includes(v) ? v : "record";
@@ -4356,7 +4273,6 @@ function route() {
   /* v22：跨过 4 点还停在首页时，睡眠卡要换成新的一天 */
   if (name === "record" && typeof renderSleepQuick === "function" && sqDay !== sqToday()) renderSleepQuick();
   if (name === "record") { renderTimeline(); renderSpanBar(); backHintCheck(); }
-  if (name === "ledger") renderLedger();
   if (name === "history") renderHistory();
   if (name === "memo") renderMemos();
   if (name === "todo") renderTodos();
@@ -4364,7 +4280,6 @@ function route() {
   /* v24：复盘 + 食堂饭菜 */
   if (name === "review") renderReview();
   if (name === "canteen") renderCanteen();
-  /* 换页后内容高度变了，悬浮组重新算一次让位 */
   fabRefresh();
 }
 window.addEventListener("hashchange", route);
@@ -4395,15 +4310,19 @@ window.addEventListener("resize", () => {
   if (window.innerWidth >= 900) closeDrawer();
 });
 
-/* ---------- 顶栏：日期 + 实时时钟（参考 growth-desk） ---------- */
+/* ---------- 顶栏：日期（按 4 点日界）+ 实时时钟 ---------- */
 function tickClock() {
   const d = new Date();
   document.getElementById("topClock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes());
+  /* v25.8（4.4）：凌晨 0–4 点顶栏日期与记录台 4 点日界保持同一天，不再顶栏明天、下面昨天自相矛盾 */
+  const dk = dayKey(d.getTime());
+  const ld = new Date(dk + "T12:00:00");
+  const isLate = d.getHours() < DAY_START_HOUR;
   document.getElementById("topDate").textContent =
-    (d.getMonth() + 1) + "月" + d.getDate() + "日 周" + WEEK[d.getDay()];
+    (ld.getMonth() + 1) + "月" + ld.getDate() + "日 周" + WEEK[ld.getDay()] + (isLate ? " · 凌晨" : "");
   /* 跨过凌晨 4 点：这才算新的一天（0–4 点记的仍归前一天） */
-  if (lastDayKey !== dayKey(Date.now())) {
-    lastDayKey = dayKey(Date.now());
+  if (lastDayKey !== dk) {
+    lastDayKey = dk;
     backReset(); /* 跨天：补记状态清掉，避免把前一天的记录拖到今天 */
     if (typeof renderTimeline === "function") renderTimeline(); /* 新的一天：主页切到空白的今天 */
     if (typeof renderSleepQuick === "function") renderSleepQuick(); /* 睡眠卡也换到新的一天 */
@@ -4472,8 +4391,8 @@ function pushRecord(fields) {
   const as = activeSpan();
   if (as && rec.ts >= as.startTs) rec.spanId = as.id;
   state.records.push(rec);
-  /* v24：含「买」等触发词 → 稍后弹记账确认（只在本机录入时触发） */
-  maybeLedgerPrompt(rec);
+  /* v25.8：记录里出现吃饭关键词 → 弹窗问「吃了什么」并支持拍照上传 */
+  maybeMealPrompt(rec);
   /* 补记模式：时间往后走一分钟，连续补记按顺序排列，不会堆在同一个点 */
   if (useBack) { backTs = Math.min(backTs + 60000, Date.now()); backSyncTrigger(); }
   saveState();
@@ -5891,102 +5810,220 @@ function sentimentOf(text) {
   return null;
 }
 
-/* ---- 记账提醒：记录含触发词 → 弹确认框，金额/备注自动预填，点确认才入账 ---- */
-function lgPromptTriggers() {
-  return (state.lgPromptWords || []).map(w => w && w.name).filter(Boolean);
-}
-/* 从一句话里抽金额和“买了什么”：优先带 元/块/¥ 的数字，否则取最后一个数字 */
-function parseLedgerHint(text, triggers) {
-  const t = String(text || "").trim();
-  let amount = null;
-  const withUnit = t.match(/(\d+(?:\.\d+)?)\s*(?:元|块|¥)/);
-  if (withUnit) amount = parseFloat(withUnit[1]);
-  else {
-    const nums = t.match(/\d+(?:\.\d+)?/g);
-    if (nums && nums.length) amount = parseFloat(nums[nums.length - 1]);
-  }
-  let note = t.replace(/(\d+(?:\.\d+)?)\s*(?:元|块|¥)?/g, " ").trim();
-  (triggers || []).forEach(w => { if (w) note = note.split(w).join(" "); });
-  note = note.replace(/\s+/g, " ").trim().slice(0, 30);
-  return { amount: isFinite(amount) && amount > 0 ? amount : null, note: note };
-}
-let lgPromptCtx = null;
-let lgPromptCat = "food";
-function buildLgPromptCats() {
-  const row = document.getElementById("lgPromptCats");
-  row.querySelectorAll(".cat-chip").forEach(n => n.remove());
-  getCats().forEach(c => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "cat-chip" + (c.key === lgPromptCat ? " sel" : "");
-    chip.style.setProperty("--cc", c.color);
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    const nm = document.createElement("span");
-    nm.textContent = c.name;
-    chip.append(dot, nm);
-    chip.addEventListener("click", () => { lgPromptCat = c.key; buildLgPromptCats(); });
-    row.appendChild(chip);
+/* ---- v25.8：首页「+ 待办」折叠开关（省首屏高度，需要时一键展开） ---- */
+const btnTodoToggle = document.getElementById("btnTodoToggle");
+const todoInlineFormEl = document.getElementById("todoInlineForm");
+if (btnTodoToggle && todoInlineFormEl) {
+  btnTodoToggle.addEventListener("click", () => {
+    const nextOpen = todoInlineFormEl.hidden;
+    todoInlineFormEl.hidden = !nextOpen;
+    btnTodoToggle.classList.toggle("on", nextOpen);
+    btnTodoToggle.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+    if (nextOpen) {
+      const inp = document.getElementById("todoInlineInput");
+      if (inp) { autoGrowTA(inp); inp.focus(); }
+    }
   });
 }
-function openLgPrompt(rec) {
-  const hint = parseLedgerHint(rec.wordText, lgPromptTriggers());
-  lgPromptCtx = { ts: rec.ts || Date.now() };
-  document.getElementById("lgPromptSrc").textContent = "这条记录像是在花钱：「" + rec.wordText + "」";
-  const amtEl = document.getElementById("lgPromptAmount");
-  amtEl.value = hint.amount != null ? String(hint.amount) : "";
-  document.getElementById("lgPromptNote").value = hint.note || "";
-  buildLgPromptCats();
-  document.getElementById("lgPromptModal").hidden = false;
-  growAllIn(document.getElementById("lgPromptModal"));
-  setTimeout(() => (hint.amount != null ? document.getElementById("lgPromptNote") : amtEl).focus(), 80);
-}
-function closeLgPrompt() {
-  document.getElementById("lgPromptModal").hidden = true;
-  lgPromptCtx = null;
-}
-document.getElementById("lgPromptFormModal").addEventListener("submit", (e) => {
-  e.preventDefault();
-  if (!lgPromptCtx) return closeLgPrompt();
-  const amount = parseFloat(document.getElementById("lgPromptAmount").value);
-  if (!isFinite(amount) || amount <= 0) { toast("请输入有效金额"); return; }
-  state.ledger.push({
-    id: uid(), type: "expense",
-    amount: Math.round(amount * 100) / 100,
-    category: lgPromptCat,
-    note: document.getElementById("lgPromptNote").value.trim(),
-    ts: lgPromptCtx.ts, /* 用记录的时间，账和记录落在同一天 */
-  });
-  saveState();
-  if (document.body.dataset.view === "ledger") renderLedger();
-  toast("已记账 " + fmtMoney(amount));
-  closeLgPrompt();
-});
-document.getElementById("lgPromptSkip").addEventListener("click", closeLgPrompt);
-const lgPromptMuteBtn = document.getElementById("lgPromptMute");
-if (lgPromptMuteBtn) lgPromptMuteBtn.addEventListener("click", () => {
-  state.ui.lgPromptOn = false;
-  saveState();
-  closeLgPrompt();
-  renderSentSettings();
-  toast("已关闭记账弹窗（可在记账页重新打开）");
-});
-document.getElementById("lgPromptModal").addEventListener("click", (e) => { if (e.target.id === "lgPromptModal") closeLgPrompt(); });
 
-/* 记录保存后的触发检查（只在本地录入时跑，云同步合并进来的记录不弹） */
-function maybeLedgerPrompt(rec) {
+/* ---- v25.8：饭菜大图查看 ---- */
+const photoViewerModal = document.getElementById("photoViewerModal");
+function openPhotoViewer(src, caption) {
+  if (!photoViewerModal || !src) return;
+  document.getElementById("photoViewerImg").src = src;
+  document.getElementById("photoViewerCap").textContent = caption || "";
+  photoViewerModal.hidden = false;
+}
+function closePhotoViewer() {
+  if (photoViewerModal) photoViewerModal.hidden = true;
+}
+if (photoViewerModal) {
+  document.getElementById("btnPhotoViewerClose").addEventListener("click", closePhotoViewer);
+  photoViewerModal.addEventListener("click", (e) => { if (e.target === photoViewerModal) closePhotoViewer(); });
+}
+
+/* ---- v25.8：吃饭弹窗（记录吃饭关键词 → 弹窗问「吃了什么」并支持拍照上传） ---- */
+const MEAL_TRIGGERS = ["吃饭", "早饭", "午饭", "晚饭", "早餐", "午餐", "晚餐", "干饭", "食堂", "点外卖", "外卖", "夜宵", "宵夜", "吃面", "吃粉"];
+const mealPromptModal = document.getElementById("mealPromptModal");
+let mpCtx = null; /* { date, slot, photoData } */
+
+function guessMealSlot(text, ts) {
+  const t = String(text || "");
+  if (/早/.test(t)) return "b";
+  if (/午|中饭/.test(t)) return "l";
+  if (/晚|夜|宵/.test(t)) return "d";
+  const d = new Date(ts || Date.now());
+  const mins = d.getHours() * 60 + d.getMinutes();
+  if (mins < 10 * 60 + 30) return "b";
+  if (mins < 15 * 60 + 30) return "l";
+  return "d";
+}
+
+function mealDisplayText(m) {
+  if (!m) return "";
+  const parts = [];
+  const c = m.canteenId ? state.canteens.find(x => x.id === m.canteenId) : null;
+  if (c && c.name) parts.push(c.name);
+  const dNames = (m.dishIds || []).map(id => {
+    const d = state.dishes.find(x => x.id === id);
+    return d ? d.name : "";
+  }).filter(Boolean);
+  if (dNames.length) parts.push(dNames.join("、"));
+  if (m.note) parts.push(m.note);
+  return parts.join(" · ");
+}
+
+function recentMealSuggestions(limit) {
+  const seen = new Set();
+  const list = [];
+  const sorted = [...(state.meals || [])].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  for (const m of sorted) {
+    const txt = (m.note || mealDisplayText(m) || "").trim();
+    if (!txt || seen.has(txt)) continue;
+    seen.add(txt);
+    list.push(txt);
+    if (list.length >= (limit || 8)) break;
+  }
+  return list;
+}
+
+function mpSyncSlot() {
+  if (!mpCtx) return;
+  document.querySelectorAll("#mpSlotSeg button").forEach(b => {
+    b.classList.toggle("active", b.dataset.slot === mpCtx.slot);
+  });
+}
+
+function mpSyncPhoto() {
+  const img = document.getElementById("mpPhotoImg");
+  const pick = document.getElementById("mpPickPhoto");
+  const del = document.getElementById("mpDelPhoto");
+  const cur = mpCtx && mpCtx.photoData ? mpCtx.photoData : "";
+  img.src = cur;
+  img.hidden = !cur;
+  pick.textContent = cur ? "📷 换一张" : "📷 拍照 / 选图";
+  del.hidden = !cur;
+}
+
+function openMealPrompt(rec) {
+  if (!mealPromptModal || !rec) return;
+  const date = recDay(rec);
+  const slot = guessMealSlot(rec.wordText, rec.ts);
+  mpCtx = { date, slot, photoData: "" };
+  document.getElementById("mpSrc").textContent = "来自记录：「" + rec.wordText + "」（可记菜名或直接拍照）";
+  const dishEl = document.getElementById("mpDish");
+  dishEl.value = "";
+  const fileEl = document.getElementById("mpPhotoFile");
+  if (fileEl) fileEl.value = "";
+
+  /* 快捷复用最近吃过的菜名 */
+  const recWrap = document.getElementById("mpRecent");
+  recWrap.innerHTML = "";
+  const sugs = recentMealSuggestions(8);
+  if (sugs.length) {
+    recWrap.hidden = false;
+    sugs.forEach(s => {
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "mp-recent-chip";
+      chip.textContent = s;
+      chip.addEventListener("click", () => {
+        dishEl.value = dishEl.value.trim() ? (dishEl.value.trim() + "、" + s).slice(0, 60) : s;
+        autoGrowTA(dishEl);
+      });
+      recWrap.appendChild(chip);
+    });
+  } else {
+    recWrap.hidden = true;
+  }
+
+  mpSyncSlot();
+  mpSyncPhoto();
+  mealPromptModal.hidden = false;
+  growAllIn(mealPromptModal);
+}
+
+function closeMealPrompt() {
+  if (mealPromptModal) mealPromptModal.hidden = true;
+  mpCtx = null;
+}
+
+if (mealPromptModal) {
+  document.getElementById("mpSlotSeg").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-slot]");
+    if (!btn || !mpCtx) return;
+    mpCtx.slot = btn.dataset.slot;
+    mpSyncSlot();
+  });
+  const mpFile = document.getElementById("mpPhotoFile");
+  document.getElementById("mpPickPhoto").addEventListener("click", () => mpFile.click());
+  document.getElementById("mpDelPhoto").addEventListener("click", () => {
+    if (!mpCtx) return;
+    mpCtx.photoData = "";
+    mpFile.value = "";
+    mpSyncPhoto();
+  });
+  document.getElementById("mpPhotoImg").addEventListener("click", () => {
+    if (mpCtx && mpCtx.photoData) openPhotoViewer(mpCtx.photoData, document.getElementById("mpDish").value.trim());
+  });
+  mpFile.addEventListener("change", () => {
+    const f = mpFile.files && mpFile.files[0];
+    if (!f || !mpCtx) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      compressImage(reader.result, 360, 0.6).then(url => {
+        if (!mpCtx) return;
+        mpCtx.photoData = url;
+        mpSyncPhoto();
+      });
+    };
+    reader.readAsDataURL(f);
+    mpFile.value = "";
+  });
+  document.getElementById("mpForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!mpCtx) return closeMealPrompt();
+    const dish = document.getElementById("mpDish").value.trim().slice(0, 60);
+    const photo = mpCtx.photoData || "";
+    if (!dish && !photo) { toast("写一下吃了啥，或者拍张照片"); return; }
+    const now = Date.now();
+    let item = mealOf(mpCtx.date, mpCtx.slot);
+    if (!item) {
+      item = { id: uid(), date: mpCtx.date, meal: mpCtx.slot, canteenId: "", dishIds: [], note: dish, createdAt: now, updatedAt: now };
+      state.meals.push(item);
+    } else {
+      if (dish) item.note = item.note && item.note !== dish ? (item.note + " / " + dish).slice(0, 60) : dish;
+      item.updatedAt = now;
+    }
+    if (photo) {
+      state.mealPhotos[item.id] = photo;
+      pruneMealPhotos();
+    }
+    saveState();
+    if (document.body.dataset.view === "canteen") renderCanteen();
+    toast("已记下这顿饭" + (photo ? "（含照片）" : ""));
+    closeMealPrompt();
+  });
+  document.getElementById("mpSkip").addEventListener("click", closeMealPrompt);
+  document.getElementById("mpMute").addEventListener("click", () => {
+    state.ui.mealPromptOn = false;
+    saveState();
+    closeMealPrompt();
+    const cb = document.getElementById("mealPromptOn");
+    if (cb) cb.checked = false;
+    toast("已关闭吃饭弹窗（可在「食堂饭菜」页重新打开）");
+  });
+  mealPromptModal.addEventListener("click", (e) => { if (e.target === mealPromptModal) closeMealPrompt(); });
+}
+
+/* 记录保存后检查：含「吃饭 / 早饭 / 午饭 / 晚饭 / 食堂 / 外卖」等触发词 → 弹窗问吃了什么 */
+function maybeMealPrompt(rec) {
   try {
-    if (state.ui.lgPromptOn === false) return;
+    if (state.ui.mealPromptOn === false) return;
     if (!rec || !rec.wordText) return;
     const text = String(rec.wordText);
-    const triggers = lgPromptTriggers();
-    if (!triggers.length) return;
-    const hits = triggers.filter(w => text.indexOf(w) >= 0);
-    if (!hits.length) return;
-    /* v25.6：过滤常见误触发（如「花了 20 分钟」「花半小时」里只有「花」字命中，并非花钱） */
-    if (hits.every(w => w === "花") && /花了?\s*(?:\d+|半|一|两|几)\s*(?:分钟|小时|天|秒|分|个)/.test(text)) return;
-    /* 等本条记录的入场动画落定再弹，不然弹层会盖住刚蹦出来的记录 */
-    setTimeout(() => openLgPrompt(rec), 350);
+    if (!MEAL_TRIGGERS.some(w => text.indexOf(w) >= 0)) return;
+    setTimeout(() => openMealPrompt(rec), 350);
   } catch (_) {}
 }
 
@@ -6001,15 +6038,13 @@ function rvShift(days) {
 function renderReview() {
   const k = rvDay;
   const todayK = dayKey(Date.now());
-  document.getElementById("rvDate").textContent = fmtDayLabel(k) + (k === todayK ? "（今天）" : "");
+  /* v25.8（4.4）：fmtDayLabel 已自带「今天 / 昨天」，不再重复拼（今天） */
+  document.getElementById("rvDate").textContent = fmtDayLabel(k);
   document.getElementById("rvToday").hidden = (k === todayK);
 
   const recs = state.records.filter(r => recDay(r) === k);
   const warns = recs.filter(r => sentimentOf(r.wordText) === "warn");
   const goods = recs.filter(r => sentimentOf(r.wordText) === "good");
-  const led = state.ledger.filter(e => dayKey(e.ts) === k);
-  const exp = led.filter(e => e.type !== "income").reduce((a, e) => a + (Number(e.amount) || 0), 0);
-  const inc = led.filter(e => e.type === "income").reduce((a, e) => a + (Number(e.amount) || 0), 0);
   const tds = state.todos.filter(t => dayKey(Number(t.createdAt) || Date.now()) === k);
   const tdsDone = tds.filter(t => todoStatusOf(t) === "done").length;
   const hp = (state.health || []).find(x => x.date === k);
@@ -6026,8 +6061,6 @@ function renderReview() {
   const cell = (kk, v, cls) => '<div class="rv-cell"><div class="k">' + kk + '</div><div class="v' + (cls ? " " + cls : "") + '">' + v + "</div></div>";
   let html = '<div class="rv-grid">'
     + cell("记录", recs.length + " 条")
-    + cell("支出", fmtMoney(exp) + (led.length ? " · " + led.length + "笔" : ""))
-    + cell("收入", fmtMoney(inc))
     + cell("待办完成", tdsDone + "/" + tds.length)
     + cell("睡眠", sleepTxt)
     + cell("备忘 / 期间", memoN + " / " + spanN)
@@ -6041,13 +6074,14 @@ function renderReview() {
   };
   html += block("标红的记录", warns, "sent-warn");
   html += block("标绿的记录", goods, "sent-good");
-  if (!recs.length && !led.length && !tds.length) html = '<div class="rv-insight">这一天还没有记录。回到记录台，从一件事开始。</div>';
+  if (!recs.length && !tds.length && !memoN && !spanN) html = '<div class="rv-insight">这一天还没有记录。回到记录台，从一件事开始。</div>';
   document.getElementById("rvBody").innerHTML = html;
   renderSentSettings();
 }
 function renderSentSettings() {
   const renderChips = (elId, arr, cls, onDel) => {
     const el = document.getElementById(elId);
+    if (!el) return;
     el.innerHTML = "";
     arr.forEach(w => {
       const chip = document.createElement("span");
@@ -6071,16 +6105,11 @@ function renderSentSettings() {
     state.sentGood = state.sentGood.filter(w => w.name !== name);
     saveState(); renderSentSettings(); refreshRecordViews(); renderReview();
   });
-  renderChips("lgPromptWordList", state.lgPromptWords, "", name => {
-    state.lgPromptWords = state.lgPromptWords.filter(w => w.name !== name);
-    saveState(); renderSentSettings();
-  });
-  document.getElementById("lgPromptOn").checked = state.ui.lgPromptOn !== false;
-  const cfgSt = document.getElementById("lgPromptCfgState");
-  if (cfgSt) cfgSt.textContent = state.ui.lgPromptOn !== false ? "已开 · " + state.lgPromptWords.length + " 词" : "已关";
 }
 const bindWordForm = (formId, inputId, getArr) => {
-  document.getElementById(formId).addEventListener("submit", (e) => {
+  const f = document.getElementById(formId);
+  if (!f) return;
+  f.addEventListener("submit", (e) => {
     e.preventDefault();
     const inp = document.getElementById(inputId);
     const v = inp.value.trim();
@@ -6094,13 +6123,6 @@ const bindWordForm = (formId, inputId, getArr) => {
 };
 bindWordForm("rvWarnForm", "rvWarnInput", () => state.sentWarn);
 bindWordForm("rvGoodForm", "rvGoodInput", () => state.sentGood);
-bindWordForm("lgPromptWordForm", "lgPromptWordInput", () => state.lgPromptWords);
-document.getElementById("lgPromptOn").addEventListener("change", (e) => {
-  state.ui.lgPromptOn = !!e.target.checked;
-  saveState();
-  renderSentSettings();
-  toast(state.ui.lgPromptOn ? "记账提醒已开" : "记账提醒已关");
-});
 document.getElementById("rvPrev").addEventListener("click", () => rvShift(-1));
 document.getElementById("rvNext").addEventListener("click", () => rvShift(1));
 document.getElementById("rvToday").addEventListener("click", () => { rvDay = dayKey(Date.now()); renderReview(); });
@@ -6399,9 +6421,54 @@ function renderCanteenManage() {
   });
   sel.value = state.canteens.some(c => c.id === prev) ? prev : "";
 }
+function renderCanteenRecent() {
+  const wrap = document.getElementById("ctRecentWrap");
+  const listEl = document.getElementById("ctRecentList");
+  const cb = document.getElementById("mealPromptOn");
+  if (cb) cb.checked = state.ui.mealPromptOn !== false;
+  const sumEl = document.getElementById("ctManageSummary");
+  if (sumEl) sumEl.textContent = state.canteens.length + " 食堂 · " + state.dishes.length + " 菜";
+  if (!wrap || !listEl) return;
+  const sorted = [...(state.meals || [])].sort((a, b) => {
+    if (a.date !== b.date) return a.date > b.date ? -1 : 1;
+    const ord = { d: 3, l: 2, b: 1 };
+    return (ord[b.meal] || 0) - (ord[a.meal] || 0);
+  });
+  if (!sorted.length) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  listEl.innerHTML = "";
+  const slotName = { b: "早餐", l: "午餐", d: "晚餐" };
+  sorted.slice(0, 15).forEach(m => {
+    const card = document.createElement("div");
+    card.className = "ct-recent-card";
+    const photo = state.mealPhotos && state.mealPhotos[m.id];
+    const txt = mealDisplayText(m) || "（仅拍了照片）";
+    if (photo) {
+      const img = document.createElement("img");
+      img.className = "ct-recent-thumb";
+      img.src = photo;
+      img.alt = txt;
+      img.addEventListener("click", () => openPhotoViewer(photo, fmtDayLabel(m.date) + " " + (slotName[m.meal] || "") + " · " + txt));
+      card.appendChild(img);
+    }
+    const info = document.createElement("div");
+    info.className = "ct-recent-info";
+    const main = document.createElement("div");
+    main.className = "ct-recent-main";
+    main.textContent = txt;
+    const meta = document.createElement("div");
+    meta.className = "ct-recent-meta";
+    meta.textContent = fmtDayLabel(m.date) + " · " + (slotName[m.meal] || "");
+    info.append(main, meta);
+    card.appendChild(info);
+    listEl.appendChild(card);
+  });
+}
+
 function renderCanteen() {
   const todayK = dayKey(Date.now());
-  document.getElementById("ctDate").textContent = fmtDayLabel(ctDay) + (ctDay === todayK ? "（今天）" : "");
+  /* v25.8（4.4）：fmtDayLabel 已自带「今天 / 昨天」，不再重复拼（今天） */
+  document.getElementById("ctDate").textContent = fmtDayLabel(ctDay);
   document.getElementById("ctToday").hidden = (ctDay === todayK);
   const wrap = document.getElementById("ctMeals");
   wrap.innerHTML = "";
@@ -6412,7 +6479,67 @@ function renderCanteen() {
     wrap.appendChild(buildMealCard(def, saved));
   });
   document.getElementById("ctCount").textContent = filled ? "已记 " + filled + "/3 餐" : "";
+  renderCanteenRecent();
   renderCanteenManage();
+}
+const mealPromptCb = document.getElementById("mealPromptOn");
+if (mealPromptCb) {
+  mealPromptCb.addEventListener("change", (e) => {
+    state.ui.mealPromptOn = !!e.target.checked;
+    saveState();
+    toast(state.ui.mealPromptOn ? "记吃饭时弹窗问你吃了啥：已开" : "吃饭弹窗已关");
+  });
+}
+const ctRollBtn = document.getElementById("ctRollBtn");
+if (ctRollBtn) {
+  let lastRollKey = "";
+  ctRollBtn.addEventListener("click", () => {
+    const resEl = document.getElementById("ctRollRes");
+    const pool = [];
+    const seen = new Set();
+    (state.meals || []).forEach(m => {
+      const txt = mealDisplayText(m);
+      const photo = state.mealPhotos && state.mealPhotos[m.id];
+      if (!txt && !photo) return;
+      const k = txt || m.id;
+      if (seen.has(k)) return;
+      seen.add(k);
+      pool.push({ txt: txt || "看图这顿！", photo: photo || "", sub: fmtDayLabel(m.date) + " 吃过" });
+    });
+    (state.dishes || []).forEach(d => {
+      if (!d.name || seen.has(d.name)) return;
+      seen.add(d.name);
+      const c = d.canteenId ? state.canteens.find(x => x.id === d.canteenId) : null;
+      pool.push({ txt: (c ? c.name + " · " : "") + d.name, photo: "", sub: "菜品库" });
+    });
+    if (!pool.length) {
+      resEl.hidden = false;
+      resEl.innerHTML = '<div class="tx">还没有吃过的记录，下次记「吃饭」时弹窗随手填一下或拍张照，之后就能随机抽啦！</div>';
+      return;
+    }
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && pick.txt === lastRollKey) {
+      pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+    }
+    lastRollKey = pick.txt;
+    resEl.hidden = false;
+    resEl.innerHTML = "";
+    if (pick.photo) {
+      const img = document.createElement("img");
+      img.src = pick.photo;
+      img.alt = pick.txt;
+      img.addEventListener("click", () => openPhotoViewer(pick.photo, pick.txt));
+      resEl.appendChild(img);
+    }
+    const tx = document.createElement("div");
+    tx.className = "tx";
+    tx.textContent = "这顿就吃：" + pick.txt;
+    const sub = document.createElement("div");
+    sub.className = "sub";
+    sub.textContent = pick.sub;
+    tx.appendChild(sub);
+    resEl.appendChild(tx);
+  });
 }
 document.getElementById("ctPrev").addEventListener("click", () => ctShift(-1));
 document.getElementById("ctNext").addEventListener("click", () => ctShift(1));
@@ -7856,493 +7983,7 @@ function renderHistory() {
   }
 }
 
-/* ============================================================
-   模块三：记账
-   ============================================================ */
-const lgForm = document.getElementById("lgForm");
-const lgAmount = document.getElementById("lgAmount");
-const lgNote = document.getElementById("lgNote");
-const lgType = document.getElementById("lgType");
-const catRow = document.getElementById("catRow");
-const ledgerList = document.getElementById("ledgerList");
-const ledgerCount = document.getElementById("ledgerCount");
-const ledgerMonthLine = document.getElementById("ledgerMonthLine");
-
-let lgTypeVal = "expense";
-let lgCatVal = "food";
-/* v25.2：账目默认只看今天（导进来的老账不占屏），可切本月 / 全部 */
-let lgRangeVal = "day";
-const lgRangeEl = document.getElementById("lgRange");
-
-if (lgRangeEl) {
-  lgRangeEl.addEventListener("click", (e) => {
-    const btn = e.target.closest(".seg-btn");
-    if (!btn) return;
-    lgRangeVal = btn.dataset.range;
-    lgRangeEl.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
-    renderLedger();
-  });
-}
-
-lgType.addEventListener("click", (e) => {
-  const btn = e.target.closest(".seg-btn");
-  if (!btn) return;
-  lgTypeVal = btn.dataset.type;
-  lgType.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
-});
-
-function renderCats() {
-  catRow.querySelectorAll(".cat-chip, .cat-manage").forEach(n => n.remove());
-  const cats = getCats();
-  /* 选中的分类若已被删掉，回落到"其他" */
-  if (!cats.some(c => c.key === lgCatVal)) lgCatVal = "other";
-
-  cats.forEach(c => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "cat-chip" + (c.key === lgCatVal ? " sel" : "");
-    chip.style.setProperty("--cc", c.color);
-    chip.dataset.key = c.key;
-
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    const name = document.createElement("span");
-    name.textContent = c.name;
-
-    chip.append(dot, name);
-    chip.addEventListener("click", () => {
-      lgCatVal = c.key;
-      renderCats();
-    });
-    catRow.appendChild(chip);
-  });
-
-  /* 「管理」入口：新增/改名/换色/删除 */
-  const mg = document.createElement("button");
-  mg.type = "button";
-  mg.className = "cat-manage";
-  mg.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>管理</span>';
-  mg.addEventListener("click", openCatManage);
-  catRow.appendChild(mg);
-}
-
-lgForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const amount = parseFloat(lgAmount.value);
-  if (!isFinite(amount) || amount <= 0) {
-    toast("请输入有效金额");
-    lgAmount.focus();
-    return;
-  }
-  state.ledger.push({
-    id: uid(),
-    type: lgTypeVal,
-    amount: Math.round(amount * 100) / 100,
-    category: lgCatVal,
-    note: lgNote.value.trim(),
-    ts: Date.now(),
-  });
-  lgAmount.value = "";
-  resetTA(lgNote);
-  saveState();
-  renderLedger();
-});
-
-function renderLedger() {
-  if (typeof renderSentSettings === "function") renderSentSettings();
-  /* 统计 */
-  const todayK = dayKey(Date.now());
-  const monthPrefix = todayK.slice(0, 7);
-  let expToday = 0, incToday = 0, expMonth = 0;
-  state.ledger.forEach(e => {
-    const k = dayKey(e.ts);
-    if (e.type === "income") {
-      if (k === todayK) incToday += e.amount;
-    } else {
-      if (k === todayK) expToday += e.amount;
-      if (k.startsWith(monthPrefix)) expMonth += e.amount;
-    }
-  });
-  document.getElementById("statExpToday").textContent = fmtMoney(expToday);
-  document.getElementById("statIncToday").textContent = fmtMoney(incToday);
-  document.getElementById("statExpMonth").textContent = fmtMoney(expMonth);
-
-  const d = new Date();
-  ledgerMonthLine.textContent = (d.getMonth() + 1) + "月";
-
-  /* 明细：先按范围筛，再按「新 → 旧」排（今天在上、这天里晚的在上） */
-  const inRange = (e) => {
-    const k = dayKey(e.ts);
-    if (lgRangeVal === "day") return k === todayK;
-    if (lgRangeVal === "month") return k.startsWith(monthPrefix);
-    return true;
-  };
-  const list = state.ledger.filter(inRange).sort((a, b) => b.ts - a.ts);
-
-  ledgerCount.textContent = list.length
-    ? (lgRangeVal === "day" ? "今天 " : lgRangeVal === "month" ? "本月 " : "共 ") + list.length + " 笔"
-    : (state.ledger.length ? "这段时间没有" : "");
-
-  ledgerList.innerHTML = "";
-  if (!list.length) {
-    if (!state.ledger.length) {
-      ledgerList.appendChild(emptyState("还没有记账", "在上方记下第一笔"));
-    } else {
-      const box = emptyState(
-        lgRangeVal === "day" ? "今天还没有记账" : "这段时间没有账目",
-        "在钱迹记的账，晚上导入进来就行"
-      );
-      if (lgRangeVal !== "all") {
-        const more = document.createElement("button");
-        more.type = "button";
-        more.className = "ghost-btn";
-        more.style.marginTop = "10px";
-        more.textContent = "看全部 " + state.ledger.length + " 笔";
-        more.addEventListener("click", () => {
-          lgRangeVal = "all";
-          if (lgRangeEl) lgRangeEl.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.range === "all"));
-          renderLedger();
-        });
-        box.appendChild(more);
-      }
-      ledgerList.appendChild(box);
-    }
-    return;
-  }
-
-  const groups = [];
-  let curKey = null, cur = null;
-  for (const r of list) {
-    const k = dayKey(r.ts);
-    if (k !== curKey) { curKey = k; cur = { key: k, items: [] }; groups.push(cur); }
-    cur.items.push(r);
-  }
-
-  for (const g of groups) {
-    const wrap = document.createElement("div");
-    wrap.className = "date-group";
-
-    const label = document.createElement("div");
-    label.className = "date-label";
-    const parts = dateLabelParts(g.key);
-    const rel = document.createElement("span");
-    rel.className = "rel";
-    rel.textContent = parts.rel || parts.full;
-    label.appendChild(rel);
-    /* v25：老日期没有"今天/昨天"这种简称时，只显示一遍，别重复两遍 */
-    if (parts.rel) {
-      const sub = document.createElement("span");
-      sub.className = "sub";
-      sub.textContent = parts.full;
-      label.appendChild(sub);
-    }
-    wrap.appendChild(label);
-
-    for (const e of g.items) {
-      const cat = catOf(e.category);
-
-      const row = document.createElement("div");
-      row.className = "lg-item";
-      row.dataset.id = e.id;
-
-      const dot = document.createElement("span");
-      dot.className = "dot";
-      dot.style.background = cat.color;
-
-      const name = document.createElement("span");
-      name.className = "lg-cat";
-      name.textContent = cat.name;
-
-      const time = document.createElement("span");
-      time.className = "lg-time";
-      time.textContent = fmtTime(e.ts);
-
-      const amt = document.createElement("span");
-      amt.className = "lg-amt " + (e.type === "income" ? "inc" : "exp");
-      amt.textContent = (e.type === "income" ? "+" : "-") + fmtMoney(e.amount);
-
-      const del = document.createElement("button");
-      del.className = "lg-del";
-      del.setAttribute("aria-label", "删除这笔账");
-      del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-      del.addEventListener("click", () => deleteLedger(e.id, row));
-
-      const edit = document.createElement("button");
-      edit.className = "lg-edit";
-      edit.setAttribute("aria-label", "编辑这笔账");
-      edit.innerHTML = editBtnSvg();
-      edit.addEventListener("click", () => openLedgerEdit(e.id));
-
-      row.append(dot, name, time, amt, edit, del);
-      if (e.note) {
-        const note = document.createElement("span");
-        note.className = "lg-note";
-        note.textContent = e.note;
-        row.insertBefore(note, time);
-      }
-      wrap.appendChild(row);
-    }
-    ledgerList.appendChild(wrap);
-  }
-}
-
-function deleteLedger(id, rowEl) {
-  const snapshot = state.ledger.find(e => e.id === id);
-  rowEl.classList.add("leaving");
-  let finished = false;
-  const done = () => {
-    if (finished) return;
-    finished = true;
-    state.ledger = state.ledger.filter(e => e.id !== id);
-    saveState();
-    renderLedger();
-    if (snapshot) {
-      offerUndo(snapshot, (entry) => {
-        state.ledger.push(entry);
-        saveState();
-        renderLedger();
-      }, "这笔账");
-    }
-  };
-  rowEl.addEventListener("animationend", done, { once: true });
-  setTimeout(done, 260);
-}
-
-/* ============================================================
-   记账：编辑弹层（金额 / 类型 / 分类 / 备注 / 日期时间）
-   ============================================================ */
-const lgEditModal = document.getElementById("lgEditModal");
-const lgEditType = document.getElementById("lgEditType");
-const lgEditAmount = document.getElementById("lgEditAmount");
-const lgEditDate = document.getElementById("lgEditDate");
-const lgEditTime = document.getElementById("lgEditTime");
-const lgEditNote = document.getElementById("lgEditNote");
-const lgEditCatRow = document.getElementById("lgEditCatRow");
-let lgEditCtx = null;        // { id, type, cat }
-
-function renderLgEditCats() {
-  lgEditCatRow.innerHTML = "";
-  const cats = getCats();
-  if (!cats.some(c => c.key === lgEditCtx.cat)) lgEditCtx.cat = "other";
-  cats.forEach(c => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "cat-chip" + (c.key === lgEditCtx.cat ? " sel" : "");
-    chip.style.setProperty("--cc", c.color);
-    const dot = document.createElement("span");
-    dot.className = "dot";
-    const nm = document.createElement("span");
-    nm.textContent = c.name;
-    chip.append(dot, nm);
-    chip.addEventListener("click", () => {
-      lgEditCtx.cat = c.key;
-      renderLgEditCats();
-    });
-    lgEditCatRow.appendChild(chip);
-  });
-}
-
-function openLedgerEdit(id) {
-  const e = state.ledger.find(x => x.id === id);
-  if (!e) return;
-  const d = new Date(e.ts);
-  lgEditCtx = { id, type: e.type, cat: e.category };
-  lgEditAmount.value = String(e.amount);
-  lgEditNote.value = e.note || "";
-  lgEditDate.value = dayKey(e.ts);
-  lgEditTime.value = pad(d.getHours()) + ":" + pad(d.getMinutes());
-  lgEditType.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.type === e.type));
-  renderLgEditCats();
-  lgEditModal.hidden = false;
-  growAllIn(lgEditModal);
-  setTimeout(() => lgEditAmount.focus(), 60);
-}
-
-function closeLedgerEdit() {
-  lgEditModal.hidden = true;
-  lgEditCtx = null;
-}
-
-lgEditType.addEventListener("click", (ev) => {
-  const btn = ev.target.closest(".seg-btn");
-  if (!btn || !lgEditCtx) return;
-  lgEditCtx.type = btn.dataset.type;
-  lgEditType.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b === btn));
-});
-
-document.getElementById("btnLgEditCancel").addEventListener("click", closeLedgerEdit);
-lgEditModal.addEventListener("click", (ev) => { if (ev.target === lgEditModal) closeLedgerEdit(); });
-
-document.getElementById("btnLgEditSave").addEventListener("click", () => {
-  if (!lgEditCtx) return;
-  const amount = parseFloat(lgEditAmount.value);
-  if (!isFinite(amount) || amount <= 0) { toast("请输入有效金额"); lgEditAmount.focus(); return; }
-  const dateVal = lgEditDate.value, timeVal = lgEditTime.value;
-  if (!dateVal || !timeVal) { toast("请选择日期和时间"); return; }
-  const ts = dayTimeToTs(dateVal, timeVal);
-  if (!isFinite(ts)) { toast("时间格式不正确"); return; }
-  const e = state.ledger.find(x => x.id === lgEditCtx.id);
-  if (!e) { closeLedgerEdit(); return; }
-  e.type = lgEditCtx.type;
-  e.amount = Math.round(amount * 100) / 100;
-  e.category = validCat(lgEditCtx.cat);
-  e.note = lgEditNote.value.trim().slice(0, 30);
-  e.ts = ts;
-  e.updatedAt = Date.now();
-  saveState();
-  renderLedger();
-  closeLedgerEdit();
-  toast("已保存");
-});
-
-document.getElementById("btnLgEditDelete").addEventListener("click", () => {
-  if (!lgEditCtx) return;
-  const id = lgEditCtx.id;
-  closeLedgerEdit();
-  const snapshot = state.ledger.find(x => x.id === id);
-  state.ledger = state.ledger.filter(x => x.id !== id);
-  saveState();
-  renderLedger();
-  if (snapshot) {
-    offerUndo(snapshot, (entry) => {
-      state.ledger.push(entry);
-      saveState();
-      renderLedger();
-    }, "这笔账");
-  }
-});
-
-/* ============================================================
-   记账：分类管理（新增 / 改名 / 换色 / 删除）
-   ============================================================ */
-const catModal = document.getElementById("catModal");
-const catList = document.getElementById("catList");
-const catForm = document.getElementById("catForm");
-const catInput = document.getElementById("catInput");
-
-function openCatManage() {
-  renderCatManage();
-  catModal.hidden = false;
-  catInput.focus();
-}
-function closeCatManage() { catModal.hidden = true; }
-
-/* 分类使用次数（决定能否删除、删除后改判到"其他"） */
-function catUseCount(key) {
-  return state.ledger.filter(e => e.category === key).length;
-}
-
-function renderCatManage() {
-  catList.innerHTML = "";
-  getCats().forEach((c, idx) => {
-    const row = document.createElement("div");
-    row.className = "mg-row";
-
-    /* 色点：点击循环切换莫兰迪色板 */
-    const dotBtn = document.createElement("button");
-    dotBtn.type = "button";
-    dotBtn.className = "cat-dot";
-    dotBtn.style.background = c.color;
-    dotBtn.setAttribute("aria-label", "更换颜色");
-    dotBtn.title = "点一下换颜色";
-    dotBtn.addEventListener("click", () => {
-      const palette = MORANDI.map(m => m.hex);
-      const cur = palette.indexOf(c.color);
-      /* 依次尝试色板里的下一个颜色，跳过已被其他分类占用的 */
-      const usedByOthers = getCats().filter(x => x.key !== c.key).map(x => x.color);
-      for (let i = 1; i <= palette.length; i++) {
-        const cand = palette[(cur + i) % palette.length];
-        if (!usedByOthers.includes(cand)) { c.color = cand; break; }
-      }
-      /* 极端情况：色板全被占满，则直接取下一个（允许重复） */
-      if (c.color === palette[cur]) c.color = palette[(cur + 1) % palette.length];
-      saveState();
-      renderCatManage();
-      renderCats();
-      renderLedger();
-    });
-
-    /* 名称：直接编辑 */
-    const nameInput = document.createElement("input");
-    nameInput.type = "text";
-    nameInput.className = "cat-name";
-    nameInput.value = c.name;
-    nameInput.maxLength = 8;
-    nameInput.setAttribute("aria-label", "分类名称");
-    nameInput.addEventListener("change", () => {
-      const v = nameInput.value.trim();
-      if (!v) { nameInput.value = c.name; return; }
-      c.name = v.slice(0, 8);
-      saveState();
-      renderCats();
-      renderLedger();
-      renderCatManage();
-    });
-
-    const cnt = document.createElement("span");
-    cnt.className = "cat-cnt";
-    const n = catUseCount(c.key);
-    cnt.textContent = n ? n + " 笔" : "";
-
-    const del = document.createElement("button");
-    del.className = "mg-del";
-    del.setAttribute("aria-label", "删除分类");
-    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-    /* "其他"是兜底分类，不允许删除 */
-    if (c.key === "other") {
-      del.disabled = true;
-      del.style.opacity = ".28";
-      del.title = "「其他」是兜底分类，不能删除";
-    } else {
-      del.addEventListener("click", () => {
-        const used = catUseCount(c.key);
-        /* 删除分类 → 原有账目归入"其他"，不丢数据 */
-        state.ledger.forEach(e => { if (e.category === c.key) e.category = "other"; });
-        state.ledgerCats = state.ledgerCats.filter(x => x.key !== c.key);
-        saveState();
-        renderCatManage();
-        renderCats();
-        renderLedger();
-        toast(used ? "已删除，「" + c.name + "」下 " + used + " 笔已归入其他" : "已删除分类「" + c.name + "」");
-      });
-    }
-
-    row.append(dotBtn, nameInput, cnt, del);
-    catList.appendChild(row);
-  });
-}
-
-catForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const v = catInput.value.trim();
-  if (!v) return;
-  if (getCats().length >= 20) { toast("分类最多 20 个"); return; }
-  if (getCats().some(c => c.name === v)) { toast("已有同名分类"); return; }
-  const used = getCats().map(c => c.color);
-  const avail = MORANDI.map(m => m.hex).filter(h => !used.includes(h));
-  const color = avail.length ? avail[0] : MORANDI[getCats().length % MORANDI.length].hex;
-  state.ledgerCats.push({ key: "c" + uid(), name: v.slice(0, 8), color });
-  saveState();
-  catInput.value = "";
-  renderCatManage();
-  renderCats();
-  toast("已新增分类「" + v.slice(0, 8) + "」");
-});
-
-document.getElementById("btnCatClose").addEventListener("click", closeCatManage);
-catModal.addEventListener("click", (e) => { if (e.target === catModal) closeCatManage(); });
-document.getElementById("btnCatDefault").addEventListener("click", async () => {
-  if (!(await askConfirm("恢复默认记账分类会替换掉自定义分类（原有账目自动归入「其他」），确定恢复？"))) return;
-  pushUndo("恢复默认分类");
-  state.ledgerCats = LEDGER_CATS.map(c => ({ key: c.key, name: c.name, color: c.color }));
-  /* 恢复默认后，老分类下的账目若指向已不存在的 key，归入"其他" */
-  state.ledger.forEach(e => { if (!validCat(e.category)) e.category = "other"; });
-  saveState();
-  renderCatManage();
-  renderCats();
-  renderLedger();
-  toast("已恢复默认分类", "撤销", () => undoLast());
-});
+/* v25.8：记账模块界面与交互已移除（老账目数据由 normalizeState 原样保留） */
 
 /* ============================================================
    V2 模块五：健康数据（录入 / 周图表 / 周报）
@@ -8802,49 +8443,11 @@ if (sleepModal) {
 }
 renderSleepQuick();
 
-/* ---------- v22.2：右下角悬浮操作组（上翻 1.8 屏 / 下翻 1.8 屏 / 回首页） ----------
-   v22 要滑过「一整屏」才出现；现在滑到 1/4 屏（约 200px）就浮出来，
-   不用先把页面拉到底才找得到。
-   上翻 / 下翻每次跳 0.9 屏，一屏多一点留一行做参照，不至于「跳到哪都不知道」。 */
-const fabStack    = document.getElementById("fabStack");
+/* ---------- v25.8：顶栏固定「到最新」「回首页」（已去掉右侧悬浮条和上翻/下翻） ---------- */
 const btnToTop    = document.getElementById("btnToTop");
-const btnPageUp   = document.getElementById("btnPageUp");
-const btnPageDown = document.getElementById("btnPageDown");
-const btnToLatest  = document.getElementById("btnToLatest");
-let fabRaf = 0;
+const btnToLatest = document.getElementById("btnToLatest");
 
-/* ★ v22.2：不再按滚动位置显隐 —— 一进页面就常驻，随时能手戳。
-   只保留两件事：到顶/到底时对应按钮变灰、滚动中整组淡一点。 */
-function updateFab() {
-  fabRaf = 0;
-  if (!fabStack) return;
-  const y  = window.scrollY || document.documentElement.scrollTop || 0;
-  const h  = window.innerHeight || 640;
-  const sh = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
-
-  const canUp = y > 8;
-  const canDown = y + h < sh - 40;
-  btnPageUp.classList.toggle("off", !canUp);
-  btnPageDown.classList.toggle("off", !canDown);
-  btnPageUp.setAttribute("aria-disabled", canUp ? "false" : "true");
-  btnPageDown.setAttribute("aria-disabled", canDown ? "false" : "true");
-  btnPageUp.tabIndex = canUp ? 0 : -1;
-  btnPageDown.tabIndex = canDown ? 0 : -1;
-  if (btnToLatest) {
-    /* v25.6：当天最新一条在时间线最上方，只要已往下滚或不在首页就点亮，方便一步回到最新 */
-    btnToLatest.classList.toggle("off", false);
-    btnToLatest.tabIndex = 0;
-  }
-  btnToTop.tabIndex = 0;
-}
-
-function fabRefresh() { if (window.__fabRefresh) window.__fabRefresh(); }
-
-function pageJump(dir) {
-  /* ★ v22.2：一次走 1.8 屏（用户要求翻得更远） */
-  const h = window.innerHeight || 640;
-  window.scrollBy({ top: dir * Math.round(h * 1.8), behavior: "smooth" });
-}
+function fabRefresh() {}
 
 /* v25.6：当天时间线「最新在上」，最新一条就是时间线第一条 .tl-item */
 function jumpToLatest() {
@@ -8860,41 +8463,22 @@ function jumpToLatest() {
   toast("已到最新一条");
 }
 
-if (fabStack) {
-  btnPageUp.addEventListener("click", () => pageJump(-1));
-  btnPageDown.addEventListener("click", () => pageJump(1));
-  /* v24.2：一步跳到最新一条记录 —— 记录多了不用手动往下滑 */
-  if (btnToLatest) btnToLatest.addEventListener("click", () => {
+if (btnToLatest) {
+  btnToLatest.addEventListener("click", () => {
     const notHome = (document.body.dataset.view || "record") !== "record";
     if (notHome) { location.hash = "#/record"; setTimeout(jumpToLatest, 140); }
     else jumpToLatest();
   });
+}
+if (btnToTop) {
   btnToTop.addEventListener("click", () => {
     const notHome = (document.body.dataset.view || "record") !== "record";
     const y = window.scrollY || document.documentElement.scrollTop || 0;
-    /* 已经站在首页最顶：不装作在干活，给个反馈就行 */
     if (!notHome && y <= 8) { toast("已经在首页最上面了"); return; }
     if (notHome) location.hash = "#/record";
     window.scrollTo({ top: 0, behavior: "smooth" });
     setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 80);
   });
-  let fabIdle = 0;
-  window.addEventListener("scroll", () => {
-    fabStack.classList.add("moving");
-    clearTimeout(fabIdle);
-    fabIdle = setTimeout(() => fabStack.classList.remove("moving"), 420);
-    if (!fabRaf) fabRaf = requestAnimationFrame(updateFab);
-  }, { passive: true });
-  window.addEventListener("resize", () => { updateFab(); });
-  /* 手机键盘弹出不触发 resize，用 visualViewport 兜住 */
-  if (window.visualViewport) window.visualViewport.addEventListener("resize", () => { updateFab(); });
-  /* 输入框获得 / 失去焦点时录入区可能刚从屏幕外滚进来，重新算一次让位 */
-  let fabFocusT = 0;
-  const fabOnFocus = () => { clearTimeout(fabFocusT); fabFocusT = setTimeout(updateFab, 260); };
-  document.addEventListener("focusin", fabOnFocus, true);
-  document.addEventListener("focusout", fabOnFocus, true);
-  window.__fabRefresh = updateFab;
-  updateFab();
 }
 
 /* ============================================================
@@ -9042,13 +8626,12 @@ document.addEventListener("keydown", (e) => {
   if (!document.getElementById(BACK_MODAL_ID).hidden) closeBackModal();
   if (!placeModal.hidden) closePlaces();
   if (!pickModal.hidden) closePick();
-  if (!lgEditModal.hidden) closeLedgerEdit();
-  if (!catModal.hidden) closeCatManage();
   if (!document.getElementById("cloudModal").hidden) closeCloud();
   if (!document.getElementById("backupModal").hidden) closeBackups();
   if (!document.getElementById("recoverModal").hidden) closeRecover();
   if (!document.getElementById("diagModal").hidden) document.getElementById("diagModal").hidden = true;
-  if (!document.getElementById("lgPromptModal").hidden) closeLgPrompt();
+  if (mealPromptModal && !mealPromptModal.hidden) closeMealPrompt();
+  if (photoViewerModal && !photoViewerModal.hidden) closePhotoViewer();
   if (sidebar.classList.contains("open")) closeDrawer();
 });
 
@@ -9252,14 +8835,13 @@ function rerenderAll() {
   if (typeof applyWordsFold === "function") applyWordsFold();
   if (typeof applyTheme === "function") applyTheme();
   renderWords();
-  renderCats();
   if (typeof renderSleepQuick === "function") renderSleepQuick();
   renderTimeline();
   if (typeof renderSpanBar === "function") renderSpanBar();
   renderTodos();
-  renderLedger();
   renderHealth();
   renderHistory();
+  if (typeof renderCanteen === "function") renderCanteen();
   route();
 }
 
@@ -10456,7 +10038,7 @@ function renderRecoverList() {
   if (!recoverScanned) return;
   recoverBody.innerHTML = "";
   const r = recoverScanned;
-  const total = r.words.length + r.places.length + r.cats.length;
+  const total = r.words.length + r.places.length;
   if (!total) {
     const p = document.createElement("p");
     p.className = "backup-empty";
@@ -10502,7 +10084,6 @@ function renderRecoverList() {
   };
   sect("高频词", r.words, "w");
   sect("地点", r.places, "p");
-  sect("记账分类", r.cats, "c");
 
   const foot = document.createElement("div");
   foot.className = "mg-foot";
@@ -10581,10 +10162,8 @@ applySidebar();
 applyMovesToggle();
 tickClock();
 renderWords();
-renderCats();
 renderTimeline();
 renderTodos();
-renderLedger();
 renderHealth();
 renderHistory();
 route();
@@ -10923,7 +10502,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.7 · 2026-12-13");
+    add("版本", "v25.8 · 2026-12-13");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     if (!sync.enabled) {
