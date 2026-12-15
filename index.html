@@ -6402,6 +6402,9 @@ function maybeMealPrompt(rec) {
 let rvDay = dayKey(Date.now());
 let rvAiBusy = false;
 let rvAiLastErr = "";
+let rvAiStatus = "";
+let rvAiStreamText = "";
+let rvAiAbortCtl = null;
 let rvModalDay = "";
 
 function shiftDayKey(k, days) {
@@ -6662,23 +6665,78 @@ function rankGeminiModels(models) {
   return [...new Set(list)].sort((a, b) => score(b) - score(a));
 }
 
-async function discoverGeminiModels(apiKey, signal) {
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey), { signal });
-  if (!res.ok) return [];
-  const data = await res.json();
-  return rankGeminiModels(data && data.models);
+async function discoverGeminiModels(apiKey, parentSignal) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  const onParentAbort = () => ctl.abort();
+  if (parentSignal) parentSignal.addEventListener("abort", onParentAbort, { once: true });
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey), { signal: ctl.signal });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return rankGeminiModels(data && data.models);
+  } finally {
+    clearTimeout(t);
+    if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
+  }
 }
 
-async function callGeminiOnce(apiKey, model, sys, user, signal) {
+function extractGeminiChunkText(data) {
+  const cand = data && data.candidates && data.candidates[0];
+  const parts = cand && cand.content && cand.content.parts;
+  if (!Array.isArray(parts)) return { text: "", thinking: false };
+  let text = "";
+  let thinking = false;
+  parts.forEach(p => {
+    if (!p || typeof p.text !== "string") return;
+    if (p.thought) { thinking = true; return; }
+    text += p.text;
+  });
+  return { text, thinking };
+}
+
+async function readSseStream(res, onEvent) {
+  const ct = (res.headers && res.headers.get("content-type")) || "";
+  if (!res.body || !ct.includes("text/event-stream")) {
+    const j = await res.json();
+    onEvent(j, true);
+    return;
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let idx;
+    while ((idx = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      try { onEvent(JSON.parse(payload), false); } catch (_) {}
+    }
+  }
+  if (buf.trim().startsWith("data:")) {
+    const payload = buf.trim().slice(5).trim();
+    if (payload && payload !== "[DONE]") {
+      try { onEvent(JSON.parse(payload), false); } catch (_) {}
+    }
+  }
+}
+
+async function callGeminiOnce(apiKey, model, sys, user, signal, onProgress) {
   const cleanModel = String(model || "").replace(/^models\//, "");
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cleanModel) + ":generateContent?key=" + encodeURIComponent(apiKey);
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cleanModel) + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(apiKey);
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       system_instruction: { parts: [{ text: sys }] },
       contents: [{ role: "user", parts: [{ text: user }] }],
-      generationConfig: { temperature: 0.7 }
+      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
     }),
     signal
   });
@@ -6689,19 +6747,31 @@ async function callGeminiOnce(apiKey, model, sys, user, signal) {
       (res.status === 401 || res.status === 403)
         ? ("Gemini API Key 无效或无权限（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
         : res.status === 429
-          ? "请求太频繁或当日免费额度用完（HTTP 429），稍后再试"
+          ? ("当前模型额度用完或限流（HTTP 429）" + (detail ? "：" + detail.slice(0, 140) : ""))
           : ("Gemini 请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
     );
     err.status = res.status;
     err.detail = detail;
     throw err;
   }
-  const data = await res.json();
-  const cand = data && data.candidates && data.candidates[0];
-  const parts = cand && cand.content && cand.content.parts;
-  const text = Array.isArray(parts) ? parts.map(p => p.text || "").join("").trim() : "";
-  if (!text) throw new Error("Gemini 返回内容为空，请重试");
-  return { text, model: cleanModel };
+  let full = "";
+  await readSseStream(res, (chunk) => {
+    const got = extractGeminiChunkText(chunk);
+    if (got.thinking && !full && onProgress) onProgress({ thinking: true, text: "" });
+    if (got.text) {
+      full += got.text;
+      if (onProgress) onProgress({ thinking: false, text: full });
+    }
+  });
+  full = full.trim();
+  if (!full) throw new Error("Gemini 返回内容为空，请重试");
+  return { text: full, model: cleanModel };
+}
+
+function stopAiReview() {
+  if (rvAiAbortCtl) {
+    try { rvAiAbortCtl.abort("user"); } catch (_) {}
+  }
 }
 
 async function callAiReview(k, styleKey) {
@@ -6716,14 +6786,28 @@ async function callAiReview(k, styleKey) {
   const sk = AI_STYLES.some(x => x.key === styleKey) ? styleKey : ai.style;
   const { sys, user } = buildReviewPrompt(k, sk);
 
+  const ctl = new AbortController();
+  rvAiAbortCtl = ctl;
+  const startedAt = Date.now();
+  let phaseLabel = "正在连接 AI…";
+  const paintBusy = () => {
+    const sec = Math.max(1, Math.floor((Date.now() - startedAt) / 1000));
+    rvAiStatus = phaseLabel + "（已用 " + sec + " 秒）";
+    renderReviewAiBox(k);
+    if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
+  };
+
   rvAiBusy = true;
   rvAiLastErr = "";
+  rvAiStreamText = "";
   state.ai.style = sk;
-  renderReviewAiBox(k);
-  if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
+  paintBusy();
 
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 35000);
+  const tickTimer = setInterval(() => { if (rvAiBusy && !rvAiStreamText) paintBusy(); }, 1000);
+  const timer = setTimeout(() => ctl.abort("timeout"), 60000);
+  let userStopped = false;
+  ctl.signal.addEventListener("abort", () => { if (ctl.signal.reason === "user") userStopped = true; }, { once: true });
+
   try {
     let text = "";
     let usedModel = ai.model || AI_PROVIDERS[ai.provider].model;
@@ -6732,34 +6816,49 @@ async function callAiReview(k, styleKey) {
       const tried = new Set();
       let lastErr = null;
       const tryList = [];
-      if (configured && configured.toLowerCase() !== "auto") tryList.push(configured);
-      /* 若配置的是 auto，先探测可用模型；若配置了指定模型，先直接试，遇 404 再自动探测兜底 */
+      /* 若还是历史遗留的已下线模型 gemini-2.5-flash，直接走自动探测，省掉白等一次 404 */
+      if (configured && configured.toLowerCase() !== "auto" && configured.toLowerCase() !== "gemini-2.5-flash") {
+        tryList.push(configured);
+      }
       let discovered = null;
       const loadDiscovered = async () => {
         if (discovered !== null) return discovered;
+        phaseLabel = "正在自动匹配你账号可用的 Gemini 模型";
+        paintBusy();
         try { discovered = await discoverGeminiModels(apiKey, ctl.signal); } catch (_) { discovered = []; }
         return discovered;
       };
       if (!tryList.length) {
         const list = await loadDiscovered();
         list.slice(0, 5).forEach(m => tryList.push(m));
-        if (!tryList.length) tryList.push("gemini-flash-latest", "gemini-2.5-flash-lite");
+        if (!tryList.length) tryList.push("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite");
       }
       for (let i = 0; i < tryList.length; i++) {
         const cand = tryList[i];
         if (!cand || tried.has(cand)) continue;
         tried.add(cand);
+        phaseLabel = "正在调用 " + cand + "，等待首字返回";
+        paintBusy();
         try {
-          const out = await callGeminiOnce(apiKey, cand, sys, user, ctl.signal);
+          const out = await callGeminiOnce(apiKey, cand, sys, user, ctl.signal, (p) => {
+            if (p.thinking && !rvAiStreamText) {
+              phaseLabel = cand + " 正在思考分析中";
+              paintBusy();
+            } else if (p.text) {
+              rvAiStreamText = p.text;
+              renderReviewAiBox(k);
+              if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
+            }
+          });
           text = out.text;
           usedModel = out.model;
-          /* 自动纠正已下线的旧模型名，后续直连不绕路 */
           if (state.ai.model !== usedModel) state.ai.model = usedModel;
           lastErr = null;
           break;
         } catch (err) {
           lastErr = err;
-          if (err && err.status === 404) {
+          /* 404(下线) / 429(单模型限流) / 503(繁忙) 自动切下一个可用模型 */
+          if (err && (err.status === 404 || err.status === 429 || err.status === 503)) {
             const list = await loadDiscovered();
             list.slice(0, 6).forEach(m => { if (!tried.has(m) && !tryList.includes(m)) tryList.push(m); });
             continue;
@@ -6767,7 +6866,7 @@ async function callAiReview(k, styleKey) {
           throw err;
         }
       }
-      if (!text) throw (lastErr || new Error("未找到当前 Key 可用的 Gemini 模型，请检查 AI 设置"));
+      if (!text) throw (lastErr || new Error("未找到当前 Key 可用的 Gemini 模型，请检查网络节点（勿用香港节点）或更换模型"));
     } else {
       const url = ai.provider === "deepseek"
         ? (ai.baseUrl || AI_PROVIDERS.deepseek.baseUrl)
@@ -6775,6 +6874,8 @@ async function callAiReview(k, styleKey) {
       if (!url) throw new Error("请先在 AI 设置里填写接口地址（Base URL）");
       const model = ai.model || AI_PROVIDERS[ai.provider].model;
       usedModel = model;
+      phaseLabel = "正在调用 " + model;
+      paintBusy();
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -6784,6 +6885,7 @@ async function callAiReview(k, styleKey) {
         body: JSON.stringify({
           model,
           temperature: 0.7,
+          stream: true,
           messages: [
             { role: "system", content: sys },
             { role: "user", content: user }
@@ -6798,9 +6900,22 @@ async function callAiReview(k, styleKey) {
         if (res.status === 429) throw new Error("请求触发限流或余额不足（HTTP 429）");
         throw new Error("接口请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""));
       }
-      const data = await res.json();
-      const msg = data && data.choices && data.choices[0] && data.choices[0].message;
-      text = msg && typeof msg.content === "string" ? msg.content.trim() : "";
+      let full = "";
+      await readSseStream(res, (chunk, isWhole) => {
+        if (isWhole) {
+          const msg = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].message;
+          if (msg && typeof msg.content === "string") full = msg.content;
+        } else {
+          const delta = chunk && chunk.choices && chunk.choices[0] && chunk.choices[0].delta;
+          if (delta && typeof delta.content === "string") {
+            full += delta.content;
+            rvAiStreamText = full;
+            renderReviewAiBox(k);
+            if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
+          }
+        }
+      });
+      text = full.trim();
       if (!text) throw new Error("模型返回内容为空，请重试");
     }
 
@@ -6819,14 +6934,22 @@ async function callAiReview(k, styleKey) {
     rvAiLastErr = "";
     return { ok: true, text };
   } catch (e) {
+    if (userStopped) {
+      rvAiLastErr = "已手动停止生成";
+      return { ok: false, error: rvAiLastErr };
+    }
     const msg = (e && e.name === "AbortError")
-      ? "请求超时（35 秒），请检查网络或梯子后重试"
-      : ((e && e.message) ? (e.message === "Failed to fetch" ? "网络连不上接口（如用 Gemini 请确认已开梯子，或检查接口是否支持浏览器跨域）" : e.message) : "生成失败");
+      ? "请求超时（60 秒无响应）：多半是当前梯子节点连 Google API 太慢或被拦，建议换一个美国/日本/新加坡节点再试"
+      : ((e && e.message) ? (e.message === "Failed to fetch" ? "网络连不上接口（用 Gemini 请确认梯子走代理且勿用香港节点）" : e.message) : "生成失败");
     rvAiLastErr = msg;
     return { ok: false, error: msg };
   } finally {
+    clearInterval(tickTimer);
     clearTimeout(timer);
+    rvAiAbortCtl = null;
     rvAiBusy = false;
+    rvAiStatus = "";
+    rvAiStreamText = "";
     renderReviewAiBox(k);
     if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
     renderMorningReviewBar();
@@ -6864,7 +6987,9 @@ function renderReviewAiBox(k) {
 
   let bodyHtml = "";
   if (rvAiBusy) {
-    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">正在让 ' + escHtml(provName) + ' 按「' + escHtml(AI_STYLES.find(x => x.key === curStyle).name) + '」风格读取你这一天的记录并分析中…</div></div>';
+    bodyHtml = rvAiStreamText
+      ? ('<div class="rv-ai-body">' + renderAiTextHtml(rvAiStreamText) + "</div>")
+      : ('<div class="rv-ai-body"><div class="rv-ai-empty">' + escHtml(rvAiStatus || ("正在让 " + provName + " 分析中…")) + "</div></div>");
   } else if (variant) {
     bodyHtml = '<div class="rv-ai-body">' + renderAiTextHtml(variant.text) + "</div>";
   } else if (!hasKey) {
@@ -6888,7 +7013,9 @@ function renderReviewAiBox(k) {
     + errHtml
     + '<div class="rv-ai-ops">'
     + (hasKey
-      ? ('<button type="button" class="primary-btn" id="btnRvAiGen"' + (rvAiBusy ? " disabled" : "") + '>' + (rvAiBusy ? "生成中…" : (variant ? "换此风格重写" : "✨ 生成 AI 复盘")) + "</button>")
+      ? (rvAiBusy
+        ? '<button type="button" class="ghost-btn danger" id="btnRvAiStop">停止</button>'
+        : ('<button type="button" class="primary-btn" id="btnRvAiGen">' + (variant ? "换此风格重写" : "✨ 生成 AI 复盘") + "</button>"))
       : '<button type="button" class="primary-btn" id="btnRvAiSetup">去填免费 API Key</button>')
     + '<button type="button" class="ghost-btn" id="btnRvPreviewModal">弹窗预览</button>'
     + '<span class="rv-ai-meta">' + metaTxt + "</span>"
@@ -6907,6 +7034,8 @@ function renderReviewAiBox(k) {
   });
   const genBtn = box.querySelector("#btnRvAiGen");
   if (genBtn) genBtn.addEventListener("click", () => callAiReview(k, state.ai.style));
+  const stopBtn = box.querySelector("#btnRvAiStop");
+  if (stopBtn) stopBtn.addEventListener("click", stopAiReview);
   const setupBtn = box.querySelector("#btnRvAiSetup");
   if (setupBtn) setupBtn.addEventListener("click", openAiCfgModal);
   const cfgBtn = box.querySelector("#btnRvAiCfgInline");
@@ -7040,7 +7169,9 @@ function renderReviewModalContent(k) {
   const infoEl = document.getElementById("rvModalInfo");
 
   if (rvAiBusy) {
-    bodyEl.innerHTML = '<div class="rv-ai-empty">正在按「' + escHtml(AI_STYLES.find(x => x.key === curStyle).name) + '」风格分析你昨天的记录与琐事耗时…</div>';
+    bodyEl.innerHTML = rvAiStreamText
+      ? renderAiTextHtml(rvAiStreamText)
+      : ('<div class="rv-ai-empty">' + escHtml(rvAiStatus || "正在分析中…") + "</div>");
   } else if (variant) {
     bodyEl.innerHTML = renderAiTextHtml(variant.text);
   } else if (!hasKey) {
@@ -7054,8 +7185,8 @@ function renderReviewModalContent(k) {
     errEl.textContent = rvAiLastErr || "";
   }
   if (genBtn) {
-    genBtn.disabled = rvAiBusy;
-    genBtn.textContent = !hasKey ? "去填免费 API Key" : (rvAiBusy ? "生成中…" : (variant ? "换此风格重写" : "✨ 生成 AI 复盘"));
+    genBtn.disabled = false;
+    genBtn.textContent = !hasKey ? "去填免费 API Key" : (rvAiBusy ? "停止生成" : (variant ? "换此风格重写" : "✨ 生成 AI 复盘"));
   }
   if (infoEl) infoEl.textContent = variant && variant.model ? variant.model : "";
   const autoCb = document.getElementById("rvModalAutoOn");
@@ -7110,6 +7241,7 @@ if (reviewModalEl) {
   });
   document.getElementById("btnRvModalCfg").addEventListener("click", openAiCfgModal);
   document.getElementById("btnRvModalGen").addEventListener("click", () => {
+    if (rvAiBusy) { stopAiReview(); return; }
     if (!getAiApiKey()) { openAiCfgModal(); return; }
     callAiReview(rvModalDay, (state.ai && state.ai.style) || "coach");
   });
@@ -11564,7 +11696,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.16 · 2026-12-15");
+    add("版本", "v25.17 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
