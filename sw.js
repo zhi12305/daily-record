@@ -6,7 +6,7 @@
      - 其余同源静态资源：缓存优先，网络回退。
    升级：CACHE 版本号 +1，install 阶段强制 no-cache 预拉新版壳资源，activate 清理旧缓存。
    ============================================================ */
-const CACHE = "daily-record-v47";
+const CACHE = "daily-record-v48";
 
 const APP_SHELL = [
   "./",

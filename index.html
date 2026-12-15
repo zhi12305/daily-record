@@ -2882,6 +2882,114 @@ body.drawer-open { overflow: hidden; }
 .rv-switch { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 8px; }
 .rv-switch input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
 
+/* v25.15：AI 智能复盘 · 4 风格对比 · 熬夜与琐事超时侦测 */
+.morning-rv-bar {
+  width: 100%; display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; margin: -4px 0 10px;
+  border-radius: 12px; border: 1px dashed var(--line);
+  background: var(--surface-soft); color: var(--text-2);
+  font-size: 12.5px; text-align: left;
+}
+.morning-rv-bar[hidden] { display: none; }
+.morning-rv-bar .mrv-ico { flex: none; font-size: 14px; line-height: 1; }
+.morning-rv-bar .mrv-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.morning-rv-bar .mrv-act { flex: none; color: var(--accent-deep); font-weight: 600; font-size: 12px; }
+
+.rv-ai-box {
+  margin-top: 12px; padding: 12px;
+  border-radius: 14px; border: 1px solid var(--line);
+  background: var(--surface-soft);
+}
+.rv-ai-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rv-ai-title { font-size: 13.5px; font-weight: 600; color: var(--text-1); }
+.rv-ai-badge {
+  font-size: 11px; padding: 2px 7px; border-radius: 999px;
+  background: var(--accent-soft); color: var(--accent-deep);
+}
+.rv-ai-head .ghost-btn { margin-left: auto; padding: 4px 8px; font-size: 12px; }
+.rv-styles {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  margin-bottom: 10px;
+}
+.rv-style-btn {
+  position: relative; padding: 7px 4px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--surface-hi);
+  color: var(--text-2); font-size: 12px; font-weight: 500; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.rv-style-btn.on {
+  border-color: var(--accent); background: var(--accent-soft);
+  color: var(--accent-deep); font-weight: 600;
+}
+.rv-style-btn.has-cache::after {
+  content: ""; position: absolute; top: 4px; right: 5px;
+  width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+}
+.rv-ai-body {
+  font-size: 13.5px; line-height: 1.7; color: var(--text-1);
+  background: var(--surface-hi); border: 1px solid var(--line-soft);
+  border-radius: 12px; padding: 12px;
+  word-break: break-word;
+}
+.rv-ai-body p { margin: 0 0 8px; }
+.rv-ai-body p:last-child { margin-bottom: 0; }
+.rv-ai-body ul { margin: 4px 0 8px 18px; padding: 0; }
+.rv-ai-body li { margin-bottom: 4px; }
+.rv-ai-body strong { color: var(--accent-deep); font-weight: 600; }
+.rv-ai-empty { font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.rv-ai-err {
+  margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+  background: var(--danger-soft); color: var(--danger-deep);
+  font-size: 12.5px; line-height: 1.5;
+}
+.rv-ai-ops {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-top: 10px;
+}
+.rv-ai-ops .primary-btn { padding: 8px 14px; font-size: 13px; }
+.rv-ai-ops .ghost-btn { padding: 7px 10px; font-size: 12.5px; }
+.rv-ai-meta { margin-left: auto; font-size: 11px; color: var(--text-3); }
+
+.rv-flags {
+  margin: 10px 0 12px; padding: 10px 12px; border-radius: 12px;
+  background: var(--danger-soft); border: 1px solid rgba(180, 84, 78, .22);
+}
+.rv-flags-t { font-size: 12px; font-weight: 600; color: var(--danger-deep); margin-bottom: 6px; }
+.rv-flag-item { font-size: 12.5px; color: var(--text-1); line-height: 1.55; padding: 2px 0; }
+.rv-flag-item .tm { color: var(--text-3); font-variant-numeric: tabular-nums; margin-right: 6px; }
+.rv-flag-item .dur { color: var(--danger-deep); font-weight: 600; }
+
+.rv-cfg-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+.rv-cfg-preset {
+  padding: 8px 6px; border-radius: 10px; border: 1.5px solid var(--line);
+  background: var(--surface-hi); color: var(--text-2);
+  font-size: 12.5px; text-align: center;
+}
+.rv-cfg-preset.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+.rv-cfg-field { margin-bottom: 11px; }
+.rv-cfg-field > label { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; }
+.rv-cfg-field a { color: var(--accent-deep); text-decoration: underline; font-size: 12px; }
+.rv-cfg-keyrow { display: flex; gap: 6px; align-items: center; }
+.rv-cfg-keyrow input { flex: 1; min-width: 0; }
+.rv-cfg-field input[type="text"],
+.rv-cfg-field input[type="password"],
+.rv-cfg-field input[type="url"],
+.rv-cfg-field textarea {
+  width: 100%; padding: 9px 11px; border-radius: 10px;
+  border: 1.5px solid var(--line); background: var(--surface-hi);
+  color: var(--text-1); font-size: 13.5px; line-height: 1.5;
+}
+.rv-cfg-field textarea { min-height: 82px; resize: vertical; }
+.rv-cfg-hint { font-size: 11.5px; color: var(--text-3); margin-top: 4px; line-height: 1.45; }
+.rv-modal-scroll { max-height: 78vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.rv-modal-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+.rv-modal-pill {
+  font-size: 12px; padding: 4px 9px; border-radius: 999px;
+  background: var(--surface-soft); color: var(--text-2);
+}
+.rv-modal-pill.warn { background: var(--danger-soft); color: var(--danger-deep); }
+.rv-modal-pill.good { background: var(--accent-soft); color: var(--accent-deep); }
+
 /* 食堂饭菜 */
 .ct-meal { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
 .ct-meal.saved { border-color: var(--m-sage); }
@@ -3033,6 +3141,12 @@ body.drawer-open { overflow: hidden; }
           <svg class="sb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
           <span class="sb-text" id="sleepBarText">今日睡眠：还没记</span>
           <span class="sb-act" id="sleepBarAct">现在记</span>
+        </button>
+        <!-- v25.15：昨日复盘轻入口（昨天有记录时显示，一键查看或开启次日醒来 AI 复盘） -->
+        <button type="button" class="morning-rv-bar" id="morningReviewBar" hidden>
+          <span class="mrv-ico">✦</span>
+          <span class="mrv-txt" id="morningReviewBarTxt">昨日复盘已就绪</span>
+          <span class="mrv-act" id="morningReviewBarAct">查看</span>
         </button>
         <!-- v25.9：高频词对称收起/展开条（点同一位置收起或展开） + 每页 6 个左右翻页 -->
         <button type="button" class="fold-hint" id="foldHint" aria-expanded="true"></button>
@@ -3189,7 +3303,9 @@ body.drawer-open { overflow: hidden; }
     <section class="view" id="view-review">
       <header class="view-head">
         <h2>复盘</h2>
-        <div class="head-right"><span class="view-sub">每天自动汇总，打开即最新</span></div>
+        <div class="head-right">
+          <button type="button" class="ghost-btn" id="btnAiCfgOpen">⚙ AI 设置</button>
+        </div>
       </header>
       <div class="card">
         <div class="rv-daynav">
@@ -3199,10 +3315,11 @@ body.drawer-open { overflow: hidden; }
         </div>
         <div class="rv-backtoday"><button type="button" class="ghost-btn" id="rvToday" hidden>回到今天</button></div>
         <div id="rvBody"></div>
+        <div id="rvAiBox" class="rv-ai-box"></div>
       </div>
       <div class="card">
-        <h3 class="rv-sec-title">关键词标色</h3>
-        <p class="modal-sub">记录里出现这些词会变色：警示词标红、积极词标绿，其余不变</p>
+        <h3 class="rv-sec-title">时间线关键词标色（可选）</h3>
+        <p class="modal-sub">仅用于给时间线文字标红/标绿；AI 复盘会自动读懂整天记录，不用你费心维护这套词表</p>
         <div class="rv-wordrow">
           <span class="lbl rv-sent-warn">警示词（标红）</span>
           <div class="rv-chips" id="rvWarnList"></div>
@@ -3597,6 +3714,87 @@ body.drawer-open { overflow: hidden; }
   </div>
 </div>
 
+<!-- v25.15：次日醒来「昨日复盘」弹窗（4 风格对比 + 熬夜/琐事超时/伪记录侦测） -->
+<div class="modal-mask" id="reviewModal" hidden>
+  <div class="modal rv-modal-scroll" role="dialog" aria-modal="true" aria-labelledby="rvModalTitle">
+    <h3 id="rvModalTitle">早安 · 昨日复盘</h3>
+    <p class="modal-sub" id="rvModalSub"></p>
+    <div class="rv-modal-meta" id="rvModalMeta"></div>
+    <div id="rvModalFlags"></div>
+    <div class="rv-styles" id="rvModalStyles"></div>
+    <div class="rv-ai-body" id="rvModalBody"></div>
+    <div class="rv-ai-err" id="rvModalErr" hidden></div>
+    <div class="rv-ai-ops">
+      <button type="button" class="primary-btn" id="btnRvModalGen">✨ 生成 / 重写</button>
+      <button type="button" class="ghost-btn" id="btnRvModalCfg">⚙ AI 设置</button>
+      <span class="rv-ai-meta" id="rvModalInfo"></span>
+    </div>
+    <label class="sleep-modal-switch" style="margin-top:12px;">
+      <input type="checkbox" id="rvModalAutoOn" checked>
+      <span>每天醒来首次打开自动弹出昨日复盘</span>
+    </label>
+    <div class="mg-foot">
+      <button type="button" class="ghost-btn" id="btnRvModalToPage">去复盘页</button>
+      <div class="foot-right">
+        <button type="button" class="primary-btn" id="btnRvModalClose">开始今天</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- v25.15：AI 复盘设置弹层（Key 独立存在本机，绝不上云、绝不进导出备份） -->
+<div class="modal-mask" id="aiCfgModal" hidden>
+  <div class="modal rv-modal-scroll" role="dialog" aria-modal="true" aria-labelledby="aiCfgTitle">
+    <h3 id="aiCfgTitle">AI 复盘设置</h3>
+    <p class="modal-sub">API Key 仅保存在本机浏览器，云同步与导出备份均自动隔离，绝不外泄</p>
+    <form id="aiCfgForm" autocomplete="off">
+      <div class="rv-cfg-presets" id="aiCfgPresets">
+        <button type="button" class="rv-cfg-preset" data-provider="gemini">Gemini（免费）</button>
+        <button type="button" class="rv-cfg-preset" data-provider="deepseek">DeepSeek</button>
+        <button type="button" class="rv-cfg-preset" data-provider="openai">自定义兼容</button>
+      </div>
+      <div class="rv-cfg-field">
+        <label for="aiCfgKey">
+          <span>API Key</span>
+          <a id="aiCfgKeyLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">免费申请 Key ↗</a>
+        </label>
+        <div class="rv-cfg-keyrow">
+          <input id="aiCfgKey" type="password" placeholder="粘贴你的 API Key" autocomplete="off">
+          <button type="button" class="ghost-btn" id="btnAiKeyToggle">显示</button>
+        </div>
+        <div class="rv-cfg-hint" id="aiCfgKeyHint">Google AI Studio 免费额度每天几百次，每天复盘 1 次完全免费（需开梯子）</div>
+      </div>
+      <div class="rv-cfg-field" id="aiCfgUrlWrap" hidden>
+        <label for="aiCfgUrl"><span>接口地址（OpenAI 兼容 Chat Completions URL）</span></label>
+        <input id="aiCfgUrl" type="url" placeholder="https://api.example.com/v1/chat/completions">
+      </div>
+      <div class="rv-cfg-field">
+        <label for="aiCfgModel"><span>模型名称</span></label>
+        <input id="aiCfgModel" type="text" placeholder="gemini-2.5-flash">
+      </div>
+      <div class="rv-cfg-field">
+        <label for="aiCfgProfile">
+          <span>告诉 AI 你的背景与关注点（可随时改）</span>
+          <button type="button" class="ghost-btn" id="btnAiProfileReset" style="padding:2px 6px;font-size:11.5px;">恢复默认</button>
+        </label>
+        <textarea id="aiCfgProfile" maxlength="600" placeholder="写下你的近况、目标或特殊词含义，AI 复盘会结合这些来判断"></textarea>
+      </div>
+      <label class="sleep-modal-switch" style="margin-bottom:10px;">
+        <input type="checkbox" id="aiCfgAutoOn" checked>
+        <span>每天醒来自动弹出昨日复盘（配好 Key 后生效）</span>
+      </label>
+      <div class="rv-ai-err" id="aiCfgErr" hidden></div>
+      <div class="mg-foot">
+        <button type="button" class="ghost-btn danger" id="btnAiKeyClear">清除 Key</button>
+        <div class="foot-right">
+          <button type="button" class="ghost-btn" id="btnAiCfgCancel">取消</button>
+          <button type="submit" class="primary-btn" id="btnAiCfgSave">保存设置</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
 <input type="file" id="fileImport" accept=".json,application/json" hidden>
 
 <script>
@@ -3606,6 +3804,92 @@ body.drawer-open { overflow: hidden; }
    存储层 —— localStorage 单键持久化（参考 memos 的草稿缓存思路）
    ============================================================ */
 const STORAGE_KEY = "daily-workbench-v1";
+const AI_KEY_STORAGE = STORAGE_KEY + ".aiKey"; /* v25.15：AI API Key 独立存本机，绝不进入 state / 云同步 / 导出备份 */
+const DEFAULT_AI_PROFILE = "「到梦空间」属于正事/学生活动；冬季略懈怠、早起和学习动力偏低，想逐步恢复作息与学习节奏（系统学 AI/通过记录台落地实践、明年 3 月报四级）。请重点帮我识破日常琐事耗时过长背后的拖延或「一心二用/伪记录」（如只写了洗袜子/刷碗/洗澡却耗了很久，可能边追剧边磨蹭）。";
+const AI_PROVIDERS = {
+  gemini: {
+    name: "Gemini（免费）",
+    model: "gemini-2.5-flash",
+    baseUrl: "",
+    link: "https://aistudio.google.com/apikey",
+    linkTxt: "免费申请 Gemini Key ↗",
+    hint: "Google AI Studio 免费额度每天几百次，每天复盘 1 次完全免费（需开梯子）"
+  },
+  deepseek: {
+    name: "DeepSeek",
+    model: "deepseek-chat",
+    baseUrl: "https://api.deepseek.com/v1/chat/completions",
+    link: "https://platform.deepseek.com/api_keys",
+    linkTxt: "获取 DeepSeek Key ↗",
+    hint: "国内直连无需梯子，每次复盘不到 1 分钱，充几块钱能用很久"
+  },
+  openai: {
+    name: "自定义兼容",
+    model: "gpt-4o-mini",
+    baseUrl: "",
+    link: "https://openrouter.ai/keys",
+    linkTxt: "OpenRouter / 第三方 ↗",
+    hint: "支持硅基流动、OpenRouter、智谱、通义等任意 OpenAI Chat Completions 兼容接口"
+  }
+};
+const AI_STYLES = [
+  { key: "coach", name: "理性教练", desc: "拆解时间、指卡点、给明天 1 个小起步" },
+  { key: "warm",  name: "温柔陪伴", desc: "肯定小进步、接纳疲惫、轻松提建议" },
+  { key: "roast", name: "犀利毒舌", desc: "一针见血拆穿伪记录/拖延/熬夜" },
+  { key: "brief", name: "极简速览", desc: "4 行短句，10 秒扫完重点" }
+];
+function getAiApiKey() {
+  try { return (localStorage.getItem(AI_KEY_STORAGE) || "").trim(); } catch (_) { return ""; }
+}
+function setAiApiKey(k) {
+  try {
+    const v = String(k || "").trim();
+    if (v) localStorage.setItem(AI_KEY_STORAGE, v);
+    else localStorage.removeItem(AI_KEY_STORAGE);
+  } catch (_) {}
+}
+function defaultAi() {
+  return { provider: "gemini", baseUrl: "", model: "gemini-2.5-flash", style: "coach", profile: DEFAULT_AI_PROFILE };
+}
+function normalizeAi(v) {
+  const d = defaultAi();
+  if (!v || typeof v !== "object") return d;
+  const prov = (v.provider === "deepseek" || v.provider === "openai") ? v.provider : "gemini";
+  d.provider = prov;
+  d.baseUrl = typeof v.baseUrl === "string" ? v.baseUrl.trim().slice(0, 300) : AI_PROVIDERS[prov].baseUrl;
+  d.model = (typeof v.model === "string" && v.model.trim()) ? v.model.trim().slice(0, 80) : AI_PROVIDERS[prov].model;
+  d.style = AI_STYLES.some(x => x.key === v.style) ? v.style : "coach";
+  d.profile = typeof v.profile === "string" ? v.profile.slice(0, 600) : DEFAULT_AI_PROFILE;
+  return d;
+}
+function normalizeReviews(v) {
+  const out = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  Object.keys(v).forEach(dk => {
+    const k = validDate(dk);
+    const item = v[dk];
+    if (!k || !item || typeof item !== "object") return;
+    const variants = {};
+    if (item.variants && typeof item.variants === "object") {
+      Object.keys(item.variants).forEach(sk => {
+        if (!AI_STYLES.some(x => x.key === sk)) return;
+        const vv = item.variants[sk];
+        if (!vv || typeof vv.text !== "string" || !vv.text.trim()) return;
+        variants[sk] = {
+          text: vv.text.slice(0, 4000),
+          model: String(vv.model || "").slice(0, 80),
+          provider: String(vv.provider || "").slice(0, 20),
+          updatedAt: Number(vv.updatedAt) > 0 ? Math.floor(Number(vv.updatedAt)) : 0
+        };
+      });
+    }
+    if (!Object.keys(variants).length) return;
+    const activeStyle = (item.activeStyle && variants[item.activeStyle]) ? item.activeStyle : Object.keys(variants)[0];
+    const updatedAt = Number(item.updatedAt) > 0 ? Math.floor(Number(item.updatedAt)) : Math.max(...Object.values(variants).map(x => x.updatedAt || 0));
+    out[k] = { activeStyle, updatedAt, variants };
+  });
+  return out;
+}
 
 const MORANDI = [
   { key: "sage",  hex: "#A9BCA6" },
@@ -3663,7 +3947,7 @@ function defaultSync() {
 function defaultState() {
   return {
     version: 2,
-    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, mealPromptOn: true, theme: "auto", sleepPromptOn: true, sleepPromptSkipDay: "" },
+    ui: { sidebarCollapsed: false, lastNudge: 0, showMoves: true, wordsFolded: false, lgPromptOn: true, mealPromptOn: true, theme: "auto", sleepPromptOn: true, sleepPromptSkipDay: "", reviewPromptOn: true, reviewPromptDay: "" },
     words: DEFAULT_WORDS.map((w, i) => ({ id: "w" + (i + 1), text: w.text, color: w.color })),
     places: DEFAULT_PLACES.map((p, i) => ({ id: "p" + (i + 1), name: p })), // 识别地址库
     records: [],   // { id, wordId, wordText, color, combo, placeId, noPlace, spanId, ts }
@@ -3683,6 +3967,8 @@ function defaultState() {
     dishes: [],    // { id, canteenId, name, createdAt, updatedAt }
     meals: [],     // { id, date: "YYYY-MM-DD", meal: "b"|"l"|"d", canteenId, dishIds: [], note, createdAt, updatedAt }
     mealPhotos: {}, // { [mealId]: dataURL }  —— 仅本机，toCloudPayload 显式排除
+    ai: defaultAi(), // v25.15：AI 复盘偏好（不含 Key，Key 存在独立本机键）
+    reviews: {},     // v25.15：每日 AI 复盘缓存 { [dayKey]: { activeStyle, updatedAt, variants } }
     sync: defaultSync(), // 云同步连接信息（仅本地，不推云端）
   };
 }
@@ -3789,6 +4075,9 @@ function normalizeState(d) {
     /* v25.6 每日睡眠弹窗偏好（仅本机） */
     s.ui.sleepPromptOn = d.ui.sleepPromptOn !== false;
     s.ui.sleepPromptSkipDay = validDate(d.ui.sleepPromptSkipDay);
+    /* v25.15 次日醒来复盘弹窗偏好（仅本机） */
+    s.ui.reviewPromptOn = d.ui.reviewPromptOn !== false;
+    s.ui.reviewPromptDay = validDate(d.ui.reviewPromptDay);
   }
   if (Array.isArray(d.words))   s.words   = d.words.filter(w => w && typeof w.text === "string").map(w => ({ id: String(w.id || uid()), text: w.text.slice(0, 10), color: validColor(w.color) }));
   if (Array.isArray(d.places))  s.places  = d.places.filter(p => p && typeof p.name === "string" && p.name.trim()).map(p => ({ id: String(p.id || uid()), name: p.name.trim().slice(0, 12) }));
@@ -3842,6 +4131,9 @@ function normalizeState(d) {
     });
     s.mealPhotos = mp;
   }
+  /* v25.15：AI 复盘配置与每日复盘缓存 */
+  if (d.ai && typeof d.ai === "object") s.ai = normalizeAi(d.ai);
+  if (d.reviews && typeof d.reviews === "object") s.reviews = normalizeReviews(d.reviews);
   /* 记账分类：自定义列表（老数据没有该字段时用默认，并保证"其他"始终存在）
      注意：必须放在账目 ledger 之前解析，因为账目分类要按这张表校验 */
   if (Array.isArray(d.ledgerCats)) {
@@ -4281,7 +4573,7 @@ function route() {
   if (name !== "record" && typeof closeSleepModal === "function") closeSleepModal();
   /* v22：跨过 4 点还停在首页时，睡眠卡要换成新的一天 */
   if (name === "record" && typeof renderSleepQuick === "function" && sqDay !== sqToday()) renderSleepQuick();
-  if (name === "record") { renderTimeline(); renderSpanBar(); backHintCheck(); }
+  if (name === "record") { renderTimeline(); renderSpanBar(); backHintCheck(); if (typeof renderMorningReviewBar === "function") renderMorningReviewBar(); }
   if (name === "history") renderHistory();
   if (name === "memo") renderMemos();
   if (name === "todo") renderTodos();
@@ -4335,7 +4627,9 @@ function tickClock() {
     backReset(); /* 跨天：补记状态清掉，避免把前一天的记录拖到今天 */
     if (typeof renderTimeline === "function") renderTimeline(); /* 新的一天：主页切到空白的今天 */
     if (typeof renderSleepQuick === "function") renderSleepQuick(); /* 睡眠卡也换到新的一天 */
+    if (typeof renderMorningReviewBar === "function") renderMorningReviewBar();
     if (typeof maybeOpenSleepModal === "function") maybeOpenSleepModal(); /* v25.6：跨天刷新后弹出今日睡眠打卡 */
+    setTimeout(() => { if (typeof maybeOpenMorningReview === "function") maybeOpenMorningReview(); }, 260);
     if (typeof renderHistory === "function") renderHistory();
   }
 }
@@ -6104,14 +6398,430 @@ function maybeMealPrompt(rec) {
   } catch (_) {}
 }
 
-/* ---- 复盘页 ---- */
+/* ---- 复盘页与 AI 智能复盘（v25.15） ---- */
 let rvDay = dayKey(Date.now());
-function rvShift(days) {
-  const d = new Date(rvDay + "T12:00:00");
+let rvAiBusy = false;
+let rvAiLastErr = "";
+let rvModalDay = "";
+
+function shiftDayKey(k, days) {
+  const d = new Date(k + "T12:00:00");
   d.setDate(d.getDate() + days);
-  rvDay = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function rvShift(days) {
+  rvDay = shiftDayKey(rvDay, days);
+  rvAiLastErr = "";
   renderReview();
 }
+
+/* 日常琐事耗时上限（分钟）：超过则标为「疑似拖延 / 一心二用 / 伪记录」，本地卡片与 AI 提示词共用 */
+const CHORE_RULES = [
+  { re: /洗袜子|洗内衣|手洗/, limit: 20, label: "手洗/洗袜子" },
+  { re: /刷碗|洗碗/, limit: 20, label: "刷碗" },
+  { re: /上厕所|拉屎|如厕/, limit: 20, label: "上厕所" },
+  { re: /洗漱|刷牙|洗脸|用牙线|护肤/, limit: 20, label: "洗漱" },
+  { re: /洗衣服|晾衣服|收衣服/, limit: 30, label: "洗晾衣服" },
+  { re: /拿快递|取快递|下楼|走路|回宿舍/, limit: 30, label: "跑腿/走路" },
+  { re: /收拾|整理|打扫|倒垃圾/, limit: 35, label: "收拾整理" },
+  { re: /洗澡|洗头|吹头发/, limit: 40, label: "洗澡洗头" },
+  { re: /吃饭|早饭|午饭|晚饭|买饭|外卖|食堂/, limit: 55, label: "吃饭买饭" }
+];
+const SLEEP_SKIP_RE = /上床|关灯|睡觉|午睡|起床|醒来|睡着/;
+
+function fmtMinsShort(m) {
+  if (!m || m <= 0) return "—";
+  const h = Math.floor(m / 60), mm = m % 60;
+  return h ? (h + "h" + (mm ? " " + mm + "m" : "")) : (mm + "m");
+}
+
+function analyzeDayForReview(k) {
+  const recs = state.records
+    .filter(r => recDay(r) === k)
+    .slice()
+    .sort((a, b) => a.ts - b.ts);
+  const warns = recs.filter(r => sentimentOf(r.wordText) === "warn");
+  const goods = recs.filter(r => sentimentOf(r.wordText) === "good");
+  const tds = state.todos.filter(t => dayKey(Number(t.createdAt) || Date.now()) === k);
+  const tdsDone = tds.filter(t => todoStatusOf(t) === "done").length;
+  const spans = typeof spansForDay === "function" ? spansForDay(k) : state.spans.filter(sp => dayKey(Number(sp.startTs) || Date.now()) === k);
+  const memos = state.memos.filter(m => dayKey(Number(m.createdAt) || Date.now()) === k);
+  const meals = (state.meals || []).filter(m => m.date === k);
+
+  /* 睡眠：k 当天的健康记录（前一晚睡）+ k+1 次日早上填的睡眠（k 这一晚睡了多久） */
+  const hpDay = (state.health || []).find(x => x.date === k) || null;
+  const hpNext = (state.health || []).find(x => x.date === shiftDayKey(k, 1)) || null;
+
+  /* 熬夜检测：保留 00:00–04:00 算前一天规则，直接从当天的 0–4 点记录识别熬夜到几点 */
+  const lateRecs = recs.filter(r => {
+    const h = new Date(r.ts).getHours();
+    return h >= 0 && h < 4;
+  });
+  const lastRec = recs.length ? recs[recs.length - 1] : null;
+  const lateNight = lateRecs.length ? {
+    isLate: true,
+    count: lateRecs.length,
+    time: fmtTime(lateRecs[lateRecs.length - 1].ts),
+    text: lateRecs[lateRecs.length - 1].wordText
+  } : {
+    isLate: false,
+    count: 0,
+    time: lastRec ? fmtTime(lastRec.ts) : "",
+    text: lastRec ? lastRec.wordText : ""
+  };
+
+  /* 逐条耗时 & 琐事超时/伪记录初筛 */
+  const timeline = [];
+  const suspicious = [];
+  for (let i = 0; i < recs.length; i++) {
+    const r = recs[i];
+    const next = recs[i + 1] || null;
+    const ownMin = (r.toTs && r.toTs > r.ts) ? Math.round((r.toTs - r.ts) / 60000) : 0;
+    let gapMin = 0;
+    if (!ownMin && next && !SLEEP_SKIP_RE.test(r.wordText)) {
+      const g = Math.round((next.ts - r.ts) / 60000);
+      if (g >= 1 && g <= 240) gapMin = g;
+    }
+    const mins = ownMin || gapMin;
+    const isGap = !ownMin && gapMin > 0;
+    const place = typeof recPlace === "function" ? recPlace(r) : "";
+    timeline.push({ time: fmtTime(r.ts), text: r.wordText, mins, isGap, place });
+
+    if (mins > 0) {
+      const rule = CHORE_RULES.find(cr => cr.re.test(r.wordText));
+      if (rule && mins > rule.limit) {
+        suspicious.push({
+          time: fmtTime(r.ts),
+          text: r.wordText,
+          mins,
+          limit: rule.limit,
+          isGap,
+          nextText: next ? next.wordText : ""
+        });
+      }
+    }
+  }
+
+  /* 近 3 天趋势（供 AI 识别跨天懈怠或恢复节奏） */
+  const prevDays = [];
+  for (let d = 1; d <= 3; d++) {
+    const pk = shiftDayKey(k, -d);
+    const pr = state.records.filter(r => recDay(r) === pk).sort((a, b) => a.ts - b.ts);
+    if (!pr.length) continue;
+    const pt = state.todos.filter(t => dayKey(Number(t.createdAt) || Date.now()) === pk);
+    const pDone = pt.filter(t => todoStatusOf(t) === "done").length;
+    const pLate = pr.filter(r => { const h = new Date(r.ts).getHours(); return h >= 0 && h < 4; });
+    const pHp = (state.health || []).find(x => x.date === shiftDayKey(pk, 1)) || (state.health || []).find(x => x.date === pk);
+    prevDays.push({
+      date: pk,
+      recCount: pr.length,
+      todoDone: pDone,
+      todoTotal: pt.length,
+      lateTime: pLate.length ? fmtTime(pLate[pLate.length - 1].ts) : (pr.length ? fmtTime(pr[pr.length - 1].ts) : ""),
+      isLate: pLate.length > 0,
+      sleep: pHp && pHp.sleep ? fmtMinsShort(pHp.sleep) : ""
+    });
+  }
+
+  return { k, recs, warns, goods, tds, tdsDone, spans, memos, meals, hpDay, hpNext, lateNight, timeline, suspicious, prevDays };
+}
+
+function buildReviewPrompt(k, styleKey) {
+  const info = analyzeDayForReview(k);
+  const ai = normalizeAi(state.ai);
+  const styleGuides = {
+    coach: "风格：理性教练。客观清醒、重因果分析，不灌鸡汤、不说空话。结构固定为 4 段（可用简短小标题加粗）：\n1. **时间去向**：用 2–3 句归类这一天主要时间花在哪；\n2. **拖延与伪记录排查**：重点结合日常琐事耗时和熬夜节点，理性提出「是否边做边刷手机/追剧/借琐事逃避」的观察（用推测语气，引用具体时间和分钟数）；\n3. **今天做到的小事**：引用 1–2 条真实记录肯定有效行动；\n4. **明天 1 个低阻力起步**：结合未完待办和用户近况，只给 1 条 5 分钟内能开始的动作。\n字数 240–360 字。",
+    warm: "风格：温柔陪伴。先接纳状态起伏和冬季倦怠，绝不制造焦虑或说教。结构：\n1. **看见今天**：肯定坚持记录和 1–2 件真实做到的小事；\n2. **温柔提醒**：轻声点出熬夜或某件琐事耗太久背后可能藏着的疲惫/逃避（带具体时间与分钟数，不指责）；\n3. **明天轻建议**：给 1 个毫无压力的小小动作。\n字数 220–320 字。",
+    roast: "风格：犀利毒舌损友。幽默、直白、一针见血，专门拆穿自欺欺人（比如洗袜子耗了四五十分钟大概率在追剧、凌晨两点还不睡还怪起不来、嘴上想学其实用琐事逃避），绝不人身攻击、不灌鸡汤。必须引用真实时间点与分钟数；最后收尾给 1 条立刻能干的实在招。字数 220–320 字。",
+    brief: "风格：极简速览。极度克制，只输出 4 行项目符号（`- ` 开头），每行不超过 38 字，不加任何开场白和结尾客套：\n- **时间大头**：...\n- **熬夜/异常耗时**：...\n- **今日亮点**：...\n- **明天只做这一件**：..."
+  };
+  const sys = [
+    "你是用户的私人每日生活复盘助手。你会阅读用户一整天（采用凌晨 4:00 日界，00:00–04:00 属于当天熬夜时段）的真实生活记录。",
+    "硬性原则：",
+    "1. 只依据提供的真实时间线与统计数字说话，严禁编造不存在的记录、待办或时长。",
+    "2. 不要死板依赖关键词标签，要根据语义、时段、前后记录间隔自行判断哪些是高效投入、哪些是正常生活、哪些是隐性摸鱼。",
+    "3. 特别注意「伪记录 / 一心二用」现象：如果洗袜子、刷碗、洗澡、上厕所、收拾、吃饭等日常琐事间隔异常长，要敏锐指出可能存在边做边看剧/刷手机或借琐事拖延正事的嫌疑。",
+    styleGuides[styleKey] || styleGuides.coach
+  ].join("\n");
+
+  const lines = [];
+  lines.push("【复盘日期】" + k + "（" + fmtDayLabel(k) + "）");
+  if (ai.profile && ai.profile.trim()) {
+    lines.push("【用户背景与关注点】" + ai.profile.trim());
+  }
+  const sleepNight = info.hpNext && info.hpNext.sleep ? fmtMinsShort(info.hpNext.sleep) : "";
+  const sleepPrev = info.hpDay && info.hpDay.sleep ? fmtMinsShort(info.hpDay.sleep) : "";
+  lines.push("【精准统计（代码已算好，请直接采用）】");
+  lines.push("- 记录：" + info.recs.length + " 条；待办完成：" + info.tdsDone + "/" + info.tds.length + "；持续期间：" + info.spans.length + " 段；备忘：" + info.memos.length + " 条");
+  lines.push("- 熬夜检测：" + (info.lateNight.isLate ? ("熬夜至凌晨 " + info.lateNight.time + "（最后记录：" + info.lateNight.text + "，凌晨共 " + info.lateNight.count + " 条）") : (info.lateNight.time ? ("未过零点，最后记录 " + info.lateNight.time + "（" + info.lateNight.text + "）") : "无记录")));
+  if (sleepNight) lines.push("- 这一晚睡了（次日醒来填报）：" + sleepNight);
+  if (sleepPrev) lines.push("- 当天起床前那一晚睡了：" + sleepPrev);
+
+  if (info.suspicious.length) {
+    lines.push("【系统初筛：日常琐事耗时偏长（疑似拖延/一心二用）】");
+    info.suspicious.forEach(s => {
+      lines.push("- " + s.time + "「" + s.text + "」" + (s.isGap ? "距下一条间隔约 " : "持续 ") + s.mins + " 分钟（常规参考 ≤" + s.limit + " 分钟" + (s.nextText ? "，下一条：" + s.nextText : "") + "）");
+    });
+  }
+
+  lines.push("【完整时间线（按时间先后，含凌晨 0–4 点熬夜段）】");
+  if (!info.timeline.length) {
+    lines.push("（当天暂无时间线记录）");
+  } else {
+    info.timeline.slice(0, 80).forEach(it => {
+      let s = it.time + " " + it.text;
+      if (it.mins) s += "（" + (it.isGap ? "至下条约 " : "历时 ") + it.mins + " 分钟）";
+      if (it.place) s += " @" + it.place;
+      lines.push("- " + s);
+    });
+  }
+
+  if (info.spans.length) {
+    lines.push("【持续期间】");
+    info.spans.forEach(sp => {
+      const dur = sp.endTs > sp.startTs ? Math.round((sp.endTs - sp.startTs) / 60000) + " 分钟" : "进行中";
+      lines.push("- " + fmtTime(sp.startTs) + (sp.endTs ? "-" + fmtTime(sp.endTs) : "") + " " + sp.title + "（" + dur + "）");
+    });
+  }
+  if (info.tds.length) {
+    lines.push("【当天待办】");
+    info.tds.forEach(t => {
+      const st = todoStatusOf(t);
+      const lb = st === "done" ? "已完成" : (st === "doing" ? "进行中" : "未完成");
+      lines.push("- [" + lb + "] " + t.text);
+    });
+  }
+  if (info.memos.length) {
+    lines.push("【当天备忘】");
+    info.memos.slice(0, 10).forEach(m => lines.push("- " + m.text.slice(0, 120)));
+  }
+  if (info.prevDays.length) {
+    lines.push("【近几日趋势参考】");
+    info.prevDays.forEach(p => {
+      lines.push("- " + p.date + "：" + p.recCount + " 条记录，待办 " + p.todoDone + "/" + p.todoTotal + (p.isLate ? ("，熬夜至 " + p.lateTime) : (p.lateTime ? ("，收尾 " + p.lateTime) : "")) + (p.sleep ? ("，睡眠 " + p.sleep) : ""));
+    });
+  }
+
+  return { sys, user: lines.join("\n"), info };
+}
+
+function renderAiTextHtml(raw) {
+  const lines = String(raw || "").replace(/\r\n/g, "\n").split("\n");
+  const fmtInline = (s) => escHtml(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  let html = "";
+  let inList = false;
+  lines.forEach(line => {
+    const t = line.trim();
+    if (!t) {
+      if (inList) { html += "</ul>"; inList = false; }
+      return;
+    }
+    const m = t.match(/^(?:[-•*]|\d+[.、])\s+(.+)$/);
+    if (m) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += "<li>" + fmtInline(m[1]) + "</li>";
+    } else {
+      if (inList) { html += "</ul>"; inList = false; }
+      html += "<p>" + fmtInline(t) + "</p>";
+    }
+  });
+  if (inList) html += "</ul>";
+  return html || "<p>（暂无内容）</p>";
+}
+
+async function callAiReview(k, styleKey) {
+  const apiKey = getAiApiKey();
+  if (!apiKey) {
+    openAiCfgModal();
+    toast("请先填写你的 API Key");
+    return { ok: false, error: "尚未配置 API Key" };
+  }
+  if (rvAiBusy) return { ok: false, error: "正在生成中，请稍候" };
+  const ai = normalizeAi(state.ai);
+  const sk = AI_STYLES.some(x => x.key === styleKey) ? styleKey : ai.style;
+  const { sys, user } = buildReviewPrompt(k, sk);
+
+  rvAiBusy = true;
+  rvAiLastErr = "";
+  state.ai.style = sk;
+  renderReviewAiBox(k);
+  if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 35000);
+  try {
+    let text = "";
+    if (ai.provider === "gemini") {
+      const model = ai.model || AI_PROVIDERS.gemini.model;
+      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: sys }] },
+          contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: { temperature: 0.7 }
+        }),
+        signal: ctl.signal
+      });
+      if (!res.ok) {
+        let detail = "";
+        try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
+        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("Gemini API Key 无效或无权限（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 80) : ""));
+        if (res.status === 429) throw new Error("请求太频繁或当日免费额度用完（HTTP 429），稍后再试");
+        throw new Error("Gemini 请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 80) : ""));
+      }
+      const data = await res.json();
+      const cand = data && data.candidates && data.candidates[0];
+      const parts = cand && cand.content && cand.content.parts;
+      text = Array.isArray(parts) ? parts.map(p => p.text || "").join("").trim() : "";
+      if (!text) throw new Error("Gemini 返回内容为空，请重试");
+    } else {
+      const url = ai.provider === "deepseek"
+        ? (ai.baseUrl || AI_PROVIDERS.deepseek.baseUrl)
+        : (ai.baseUrl || "").trim();
+      if (!url) throw new Error("请先在 AI 设置里填写接口地址（Base URL）");
+      const model = ai.model || AI_PROVIDERS[ai.provider].model;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + apiKey
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.7,
+          messages: [
+            { role: "system", content: sys },
+            { role: "user", content: user }
+          ]
+        }),
+        signal: ctl.signal
+      });
+      if (!res.ok) {
+        let detail = "";
+        try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
+        if (res.status === 401 || res.status === 403) throw new Error("API Key 无效或余额不足（HTTP " + res.status + "）");
+        if (res.status === 429) throw new Error("请求触发限流或余额不足（HTTP 429）");
+        throw new Error("接口请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 80) : ""));
+      }
+      const data = await res.json();
+      const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+      text = msg && typeof msg.content === "string" ? msg.content.trim() : "";
+      if (!text) throw new Error("模型返回内容为空，请重试");
+    }
+
+    if (!state.reviews || typeof state.reviews !== "object") state.reviews = {};
+    if (!state.reviews[k]) state.reviews[k] = { activeStyle: sk, updatedAt: 0, variants: {} };
+    const now = Date.now();
+    state.reviews[k].variants[sk] = {
+      text: text.slice(0, 4000),
+      model: ai.model || AI_PROVIDERS[ai.provider].model,
+      provider: ai.provider,
+      updatedAt: now
+    };
+    state.reviews[k].activeStyle = sk;
+    state.reviews[k].updatedAt = now;
+    saveState();
+    rvAiLastErr = "";
+    return { ok: true, text };
+  } catch (e) {
+    const msg = (e && e.name === "AbortError")
+      ? "请求超时（35 秒），请检查网络或梯子后重试"
+      : ((e && e.message) ? (e.message === "Failed to fetch" ? "网络连不上接口（如用 Gemini 请确认已开梯子，或检查接口是否支持浏览器跨域）" : e.message) : "生成失败");
+    rvAiLastErr = msg;
+    return { ok: false, error: msg };
+  } finally {
+    clearTimeout(timer);
+    rvAiBusy = false;
+    renderReviewAiBox(k);
+    if (reviewModalEl && !reviewModalEl.hidden && rvModalDay === k) renderReviewModalContent(k);
+    renderMorningReviewBar();
+  }
+}
+
+function buildFlagsHtml(suspicious) {
+  if (!suspicious || !suspicious.length) return "";
+  let s = '<div class="rv-flags"><div class="rv-flags-t">疑似拖延 / 一心二用耗时点（' + suspicious.length + ' 处）</div>';
+  suspicious.forEach(it => {
+    s += '<div class="rv-flag-item"><span class="tm">' + it.time + '</span>「' + escHtml(it.text) + '」'
+      + (it.isGap ? '距下条约 ' : '历时 ') + '<span class="dur">' + it.mins + ' 分钟</span>'
+      + '（常规 ≤' + it.limit + ' 分' + (it.nextText ? ' · 之后：' + escHtml(it.nextText) : '') + '）</div>';
+  });
+  s += '</div>';
+  return s;
+}
+
+function renderReviewAiBox(k) {
+  const box = document.getElementById("rvAiBox");
+  if (!box) return;
+  const ai = normalizeAi(state.ai);
+  const rec = (state.reviews && state.reviews[k]) || null;
+  const curStyle = ai.style || "coach";
+  const variant = rec && rec.variants && rec.variants[curStyle];
+  const hasKey = !!getAiApiKey();
+  const provName = (AI_PROVIDERS[ai.provider] && AI_PROVIDERS[ai.provider].name) || ai.provider;
+
+  let stylesHtml = '<div class="rv-styles">';
+  AI_STYLES.forEach(st => {
+    const cached = !!(rec && rec.variants && rec.variants[st.key]);
+    stylesHtml += '<button type="button" class="rv-style-btn' + (curStyle === st.key ? " on" : "") + (cached ? " has-cache" : "") + '" data-rv-style="' + st.key + '" title="' + escHtml(st.desc) + '">' + st.name + "</button>";
+  });
+  stylesHtml += "</div>";
+
+  let bodyHtml = "";
+  if (rvAiBusy) {
+    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">正在让 ' + escHtml(provName) + ' 按「' + escHtml(AI_STYLES.find(x => x.key === curStyle).name) + '」风格读取你这一天的记录并分析中…</div></div>';
+  } else if (variant) {
+    bodyHtml = '<div class="rv-ai-body">' + renderAiTextHtml(variant.text) + "</div>";
+  } else if (!hasKey) {
+    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">还没有填 AI API Key。花 2 分钟申请一个免费的 <strong>Gemini Key</strong>（或 DeepSeek Key），就能每天醒来自动帮你复盘昨天、抓出熬夜与「洗袜子 50 分钟」这类疑似拖延/伪记录，还能切换 4 种风格对比。</div></div>';
+  } else {
+    const stObj = AI_STYLES.find(x => x.key === curStyle);
+    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">这一天还没有生成「<strong>' + escHtml(stObj.name) + '</strong>」风格的总结（' + escHtml(stObj.desc) + '）。点下方按钮即可生成并保存，点上方 4 个风格按钮可以随时切换对比。</div></div>';
+  }
+
+  const errHtml = rvAiLastErr ? ('<div class="rv-ai-err">' + escHtml(rvAiLastErr) + "</div>") : "";
+  const metaTxt = variant && variant.updatedAt ? (escHtml(variant.model || provName) + " · " + fmtAgo(variant.updatedAt)) : (hasKey ? escHtml(provName + " · " + ai.model) : "未配置 Key");
+
+  box.innerHTML =
+    '<div class="rv-ai-head">'
+    + '<span class="rv-ai-title">✦ AI 智能复盘</span>'
+    + '<span class="rv-ai-badge">4 风格可对比</span>'
+    + '<button type="button" class="ghost-btn" id="btnRvAiCfgInline">⚙ 设置</button>'
+    + '</div>'
+    + stylesHtml
+    + bodyHtml
+    + errHtml
+    + '<div class="rv-ai-ops">'
+    + (hasKey
+      ? ('<button type="button" class="primary-btn" id="btnRvAiGen"' + (rvAiBusy ? " disabled" : "") + '>' + (rvAiBusy ? "生成中…" : (variant ? "换此风格重写" : "✨ 生成 AI 复盘")) + "</button>")
+      : '<button type="button" class="primary-btn" id="btnRvAiSetup">去填免费 API Key</button>')
+    + '<button type="button" class="ghost-btn" id="btnRvPreviewModal">弹窗预览</button>'
+    + '<span class="rv-ai-meta">' + metaTxt + "</span>"
+    + "</div>";
+
+  box.querySelectorAll("[data-rv-style]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.ai.style = btn.dataset.rvStyle;
+      if (state.reviews && state.reviews[k] && state.reviews[k].variants && state.reviews[k].variants[state.ai.style]) {
+        state.reviews[k].activeStyle = state.ai.style;
+      }
+      saveStateQuiet();
+      rvAiLastErr = "";
+      renderReviewAiBox(k);
+    });
+  });
+  const genBtn = box.querySelector("#btnRvAiGen");
+  if (genBtn) genBtn.addEventListener("click", () => callAiReview(k, state.ai.style));
+  const setupBtn = box.querySelector("#btnRvAiSetup");
+  if (setupBtn) setupBtn.addEventListener("click", openAiCfgModal);
+  const cfgBtn = box.querySelector("#btnRvAiCfgInline");
+  if (cfgBtn) cfgBtn.addEventListener("click", openAiCfgModal);
+  const preBtn = box.querySelector("#btnRvPreviewModal");
+  if (preBtn) preBtn.addEventListener("click", () => openReviewModal(k, false));
+}
+
 function renderReview() {
   const k = rvDay;
   const todayK = dayKey(Date.now());
@@ -6119,29 +6829,29 @@ function renderReview() {
   document.getElementById("rvDate").textContent = fmtDayLabel(k);
   document.getElementById("rvToday").hidden = (k === todayK);
 
-  const recs = state.records.filter(r => recDay(r) === k);
-  const warns = recs.filter(r => sentimentOf(r.wordText) === "warn");
-  const goods = recs.filter(r => sentimentOf(r.wordText) === "good");
-  const tds = state.todos.filter(t => dayKey(Number(t.createdAt) || Date.now()) === k);
-  const tdsDone = tds.filter(t => todoStatusOf(t) === "done").length;
-  const hp = (state.health || []).find(x => x.date === k);
-  const sleepTxt = hp && hp.sleep ? (Math.floor(hp.sleep / 60) + "h" + (hp.sleep % 60 ? " " + (hp.sleep % 60) + "m" : "")) : "—";
-  const memoN = state.memos.filter(m => dayKey(Number(m.createdAt) || Date.now()) === k).length;
-  const spanN = state.spans.filter(sp => dayKey(Number(sp.startTs) || Date.now()) === k).length;
+  const info = analyzeDayForReview(k);
+  const sleepMin = (info.hpNext && info.hpNext.sleep) || (info.hpDay && info.hpDay.sleep) || 0;
+  const sleepTxt = fmtMinsShort(sleepMin);
+  const sleepLbl = (info.hpNext && info.hpNext.sleep) ? "当晚睡眠" : "睡眠";
+  const lateVal = info.lateNight.isLate
+    ? ("熬夜至 " + info.lateNight.time)
+    : (info.lateNight.time ? (info.lateNight.time + " 收尾") : "—");
+  const lateCls = info.lateNight.isLate ? "warn" : (info.lateNight.time ? "good" : "");
 
   let insight;
-  if (warns.length > goods.length) insight = "今天消磨时间的记录偏多（标红 " + warns.length + " 条）。状态不好不用自责，明天先完成一件小事就能转回来。";
-  else if (goods.length > warns.length) insight = "今天状态在线（标绿 " + goods.length + " 条），继续保持这个节奏。";
-  else if (warns.length || goods.length) insight = "今天标红 " + warns.length + " 条、标绿 " + goods.length + " 条，喜忧参半，明天争取绿的多一点。";
+  if (info.warns.length > info.goods.length) insight = "今天消磨时间的记录偏多（标红 " + info.warns.length + " 条）。状态不好不用自责，明天先完成一件小事就能转回来。";
+  else if (info.goods.length > info.warns.length) insight = "今天状态在线（标绿 " + info.goods.length + " 条），继续保持这个节奏。";
+  else if (info.warns.length || info.goods.length) insight = "今天标红 " + info.warns.length + " 条、标绿 " + info.goods.length + " 条，喜忧参半，明天争取绿的多一点。";
   else insight = "平平淡淡的一天，记录还在坚持就是好事。";
 
   const cell = (kk, v, cls) => '<div class="rv-cell"><div class="k">' + kk + '</div><div class="v' + (cls ? " " + cls : "") + '">' + v + "</div></div>";
   let html = '<div class="rv-grid">'
-    + cell("记录", recs.length + " 条")
-    + cell("待办完成", tdsDone + "/" + tds.length)
-    + cell("睡眠", sleepTxt)
-    + cell("备忘 / 期间", memoN + " / " + spanN)
+    + cell("记录", info.recs.length + " 条")
+    + cell("待办完成", info.tdsDone + "/" + info.tds.length)
+    + cell(sleepLbl, sleepTxt)
+    + cell("熬夜检测", lateVal, lateCls)
     + "</div>";
+  html += buildFlagsHtml(info.suspicious);
   html += '<div class="rv-insight">' + insight + "</div>";
   const block = (title, list, cls) => {
     if (!list.length) return "";
@@ -6149,11 +6859,266 @@ function renderReview() {
     list.forEach(r => { s += '<div class="rv-line ' + cls + '"><span class="tm">' + fmtTime(r.ts) + '</span><span>' + escHtml(r.wordText) + "</span></div>"; });
     return s;
   };
-  html += block("标红的记录", warns, "sent-warn");
-  html += block("标绿的记录", goods, "sent-good");
-  if (!recs.length && !tds.length && !memoN && !spanN) html = '<div class="rv-insight">这一天还没有记录。回到记录台，从一件事开始。</div>';
+  html += block("标红的记录", info.warns, "sent-warn");
+  html += block("标绿的记录", info.goods, "sent-good");
+  if (!info.recs.length && !info.tds.length && !info.memos.length && !info.spans.length) {
+    html = '<div class="rv-insight">这一天还没有记录。回到记录台，从一件事开始。</div>';
+  }
   document.getElementById("rvBody").innerHTML = html;
+  renderReviewAiBox(k);
   renderSentSettings();
+}
+
+/* ---- v25.15：首页昨日复盘条 + 次日醒来复盘弹窗 + AI 设置弹层 ---- */
+const reviewModalEl = document.getElementById("reviewModal");
+const aiCfgModalEl = document.getElementById("aiCfgModal");
+const morningReviewBar = document.getElementById("morningReviewBar");
+
+function renderMorningReviewBar() {
+  if (!morningReviewBar) return;
+  const todayK = dayKey(Date.now());
+  const yestK = shiftDayKey(todayK, -1);
+  const info = analyzeDayForReview(yestK);
+  if (!info.recs.length && !info.tds.length) {
+    morningReviewBar.hidden = true;
+    return;
+  }
+  const hasAi = !!(state.reviews && state.reviews[yestK] && Object.keys(state.reviews[yestK].variants || {}).length);
+  const hasKey = !!getAiApiKey();
+  const bits = [];
+  if (info.lateNight.isLate) bits.push("熬夜至 " + info.lateNight.time);
+  if (info.suspicious.length) bits.push(info.suspicious.length + " 处琐事超时");
+  const txtEl = document.getElementById("morningReviewBarTxt");
+  const actEl = document.getElementById("morningReviewBarAct");
+  if (txtEl) {
+    txtEl.textContent = "昨日复盘（" + info.recs.length + " 条" + (bits.length ? " · " + bits.join(" · ") : "") + "）";
+  }
+  if (actEl) actEl.textContent = hasAi ? "已生成" : (hasKey ? "去复盘" : "开启 AI");
+  morningReviewBar.hidden = false;
+}
+if (morningReviewBar) {
+  morningReviewBar.addEventListener("click", () => {
+    const yestK = shiftDayKey(dayKey(Date.now()), -1);
+    openReviewModal(yestK, !!getAiApiKey());
+  });
+}
+
+function renderReviewModalContent(k) {
+  if (!reviewModalEl) return;
+  const info = analyzeDayForReview(k);
+  const ai = normalizeAi(state.ai);
+  const curStyle = ai.style || "coach";
+  const rec = (state.reviews && state.reviews[k]) || null;
+  const variant = rec && rec.variants && rec.variants[curStyle];
+  const hasKey = !!getAiApiKey();
+
+  const titleEl = document.getElementById("rvModalTitle");
+  const subEl = document.getElementById("rvModalSub");
+  if (titleEl) titleEl.textContent = k === shiftDayKey(dayKey(Date.now()), -1) ? "早安 · 昨日复盘" : "每日复盘";
+  if (subEl) subEl.textContent = fmtDayLabel(k) + " · 保留 0–4 点熬夜归属规则";
+
+  const sleepMin = (info.hpNext && info.hpNext.sleep) || (info.hpDay && info.hpDay.sleep) || 0;
+  const pills = [];
+  pills.push('<span class="rv-modal-pill">记录 ' + info.recs.length + ' 条</span>');
+  pills.push('<span class="rv-modal-pill">待办 ' + info.tdsDone + '/' + info.tds.length + '</span>');
+  if (sleepMin) pills.push('<span class="rv-modal-pill">睡眠 ' + fmtMinsShort(sleepMin) + '</span>');
+  if (info.lateNight.isLate) pills.push('<span class="rv-modal-pill warn">熬夜至 ' + info.lateNight.time + '</span>');
+  else if (info.lateNight.time) pills.push('<span class="rv-modal-pill good">' + info.lateNight.time + ' 收尾</span>');
+  document.getElementById("rvModalMeta").innerHTML = pills.join("");
+  document.getElementById("rvModalFlags").innerHTML = buildFlagsHtml(info.suspicious);
+
+  const stBox = document.getElementById("rvModalStyles");
+  stBox.innerHTML = AI_STYLES.map(st => {
+    const cached = !!(rec && rec.variants && rec.variants[st.key]);
+    return '<button type="button" class="rv-style-btn' + (curStyle === st.key ? " on" : "") + (cached ? " has-cache" : "") + '" data-mrv-style="' + st.key + '">' + st.name + "</button>";
+  }).join("");
+  stBox.querySelectorAll("[data-mrv-style]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.ai.style = btn.dataset.mrvStyle;
+      saveStateQuiet();
+      rvAiLastErr = "";
+      renderReviewModalContent(k);
+    });
+  });
+
+  const bodyEl = document.getElementById("rvModalBody");
+  const errEl = document.getElementById("rvModalErr");
+  const genBtn = document.getElementById("btnRvModalGen");
+  const infoEl = document.getElementById("rvModalInfo");
+
+  if (rvAiBusy) {
+    bodyEl.innerHTML = '<div class="rv-ai-empty">正在按「' + escHtml(AI_STYLES.find(x => x.key === curStyle).name) + '」风格分析你昨天的记录与琐事耗时…</div>';
+  } else if (variant) {
+    bodyEl.innerHTML = renderAiTextHtml(variant.text);
+  } else if (!hasKey) {
+    bodyEl.innerHTML = '<div class="rv-ai-empty">上方已按你的 0–4 点规则算好昨天的数据与熬夜/琐事超时提醒。填一次免费 <strong>Gemini Key</strong>（或 DeepSeek Key），就能自动生成 4 种风格的深度 AI 复盘。</div>';
+  } else {
+    bodyEl.innerHTML = '<div class="rv-ai-empty">当前「<strong>' + escHtml(AI_STYLES.find(x => x.key === curStyle).name) + '</strong>」风格尚未生成，点击下方按钮立即生成并对比。</div>';
+  }
+
+  if (errEl) {
+    errEl.hidden = !rvAiLastErr;
+    errEl.textContent = rvAiLastErr || "";
+  }
+  if (genBtn) {
+    genBtn.disabled = rvAiBusy;
+    genBtn.textContent = !hasKey ? "去填免费 API Key" : (rvAiBusy ? "生成中…" : (variant ? "换此风格重写" : "✨ 生成 AI 复盘"));
+  }
+  if (infoEl) infoEl.textContent = variant && variant.model ? variant.model : "";
+  const autoCb = document.getElementById("rvModalAutoOn");
+  if (autoCb) autoCb.checked = state.ui.reviewPromptOn !== false;
+}
+
+function openReviewModal(dayK, autoGen) {
+  if (!reviewModalEl) return;
+  rvModalDay = dayK || shiftDayKey(dayKey(Date.now()), -1);
+  rvAiLastErr = "";
+  renderReviewModalContent(rvModalDay);
+  reviewModalEl.hidden = false;
+  if (autoGen && getAiApiKey()) {
+    const rec = state.reviews && state.reviews[rvModalDay];
+    const sk = (state.ai && state.ai.style) || "coach";
+    if (!(rec && rec.variants && rec.variants[sk])) {
+      callAiReview(rvModalDay, sk);
+    }
+  }
+}
+function closeReviewModal() {
+  if (reviewModalEl) reviewModalEl.hidden = true;
+}
+
+function maybeOpenMorningReview() {
+  try {
+    if (!reviewModalEl) return;
+    if (state.ui.reviewPromptOn === false) return;
+    if (!getAiApiKey()) return; /* 未配 Key 时用首页轻入口提示，不打扰晨间记录 */
+    const todayK = dayKey(Date.now());
+    if (state.ui.reviewPromptDay === todayK) return;
+    const v = (location.hash || "").replace(/^#\/?/, "");
+    if (v && v !== "record") return;
+    if (document.querySelector(".modal-mask:not([hidden])")) return;
+    const yestK = shiftDayKey(todayK, -1);
+    const info = analyzeDayForReview(yestK);
+    if (!info.recs.length && !info.tds.length) return;
+    state.ui.reviewPromptDay = todayK;
+    saveStateQuiet();
+    openReviewModal(yestK, true);
+  } catch (_) {}
+}
+
+if (reviewModalEl) {
+  reviewModalEl.addEventListener("click", (e) => { if (e.target === reviewModalEl) closeReviewModal(); });
+  document.getElementById("btnRvModalClose").addEventListener("click", closeReviewModal);
+  document.getElementById("btnRvModalToPage").addEventListener("click", () => {
+    rvDay = rvModalDay || shiftDayKey(dayKey(Date.now()), -1);
+    closeReviewModal();
+    location.hash = "#/review";
+    route();
+  });
+  document.getElementById("btnRvModalCfg").addEventListener("click", openAiCfgModal);
+  document.getElementById("btnRvModalGen").addEventListener("click", () => {
+    if (!getAiApiKey()) { openAiCfgModal(); return; }
+    callAiReview(rvModalDay, (state.ai && state.ai.style) || "coach");
+  });
+  document.getElementById("rvModalAutoOn").addEventListener("change", (e) => {
+    state.ui.reviewPromptOn = !!e.target.checked;
+    saveState();
+  });
+}
+
+/* AI 设置弹层 */
+let aiCfgDraftProv = "gemini";
+function syncAiCfgProviderUI(prov, keepVals) {
+  aiCfgDraftProv = (prov === "deepseek" || prov === "openai") ? prov : "gemini";
+  const meta = AI_PROVIDERS[aiCfgDraftProv];
+  document.querySelectorAll("#aiCfgPresets .rv-cfg-preset").forEach(b => {
+    b.classList.toggle("on", b.dataset.provider === aiCfgDraftProv);
+  });
+  const linkEl = document.getElementById("aiCfgKeyLink");
+  const hintEl = document.getElementById("aiCfgKeyHint");
+  const urlWrap = document.getElementById("aiCfgUrlWrap");
+  const urlInp = document.getElementById("aiCfgUrl");
+  const modelInp = document.getElementById("aiCfgModel");
+  if (linkEl) { linkEl.href = meta.link; linkEl.textContent = meta.linkTxt; }
+  if (hintEl) hintEl.textContent = meta.hint;
+  if (urlWrap) urlWrap.hidden = aiCfgDraftProv !== "openai";
+  if (!keepVals) {
+    if (modelInp) modelInp.value = meta.model;
+    if (urlInp) urlInp.value = meta.baseUrl;
+  }
+}
+function openAiCfgModal() {
+  if (!aiCfgModalEl) return;
+  const ai = normalizeAi(state.ai);
+  syncAiCfgProviderUI(ai.provider, true);
+  const keyInp = document.getElementById("aiCfgKey");
+  if (keyInp) { keyInp.type = "password"; keyInp.value = getAiApiKey(); }
+  const tog = document.getElementById("btnAiKeyToggle");
+  if (tog) tog.textContent = "显示";
+  document.getElementById("aiCfgUrl").value = ai.baseUrl || AI_PROVIDERS[ai.provider].baseUrl;
+  document.getElementById("aiCfgModel").value = ai.model || AI_PROVIDERS[ai.provider].model;
+  document.getElementById("aiCfgProfile").value = ai.profile;
+  document.getElementById("aiCfgAutoOn").checked = state.ui.reviewPromptOn !== false;
+  const errEl = document.getElementById("aiCfgErr");
+  if (errEl) { errEl.hidden = true; errEl.textContent = ""; }
+  aiCfgModalEl.hidden = false;
+}
+function closeAiCfgModal() {
+  if (aiCfgModalEl) aiCfgModalEl.hidden = true;
+}
+
+if (aiCfgModalEl) {
+  aiCfgModalEl.addEventListener("click", (e) => { if (e.target === aiCfgModalEl) closeAiCfgModal(); });
+  document.getElementById("btnAiCfgOpen").addEventListener("click", openAiCfgModal);
+  document.getElementById("btnAiCfgCancel").addEventListener("click", closeAiCfgModal);
+  document.querySelectorAll("#aiCfgPresets .rv-cfg-preset").forEach(b => {
+    b.addEventListener("click", () => syncAiCfgProviderUI(b.dataset.provider, false));
+  });
+  document.getElementById("btnAiKeyToggle").addEventListener("click", () => {
+    const inp = document.getElementById("aiCfgKey");
+    const btn = document.getElementById("btnAiKeyToggle");
+    if (!inp) return;
+    inp.type = inp.type === "password" ? "text" : "password";
+    if (btn) btn.textContent = inp.type === "password" ? "显示" : "隐藏";
+  });
+  document.getElementById("btnAiProfileReset").addEventListener("click", () => {
+    document.getElementById("aiCfgProfile").value = DEFAULT_AI_PROFILE;
+  });
+  document.getElementById("btnAiKeyClear").addEventListener("click", () => {
+    setAiApiKey("");
+    document.getElementById("aiCfgKey").value = "";
+    toast("已清除本机 API Key");
+    renderReviewAiBox(rvDay);
+    renderMorningReviewBar();
+  });
+  document.getElementById("aiCfgForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const keyVal = document.getElementById("aiCfgKey").value.trim();
+    const urlVal = document.getElementById("aiCfgUrl").value.trim();
+    const modelVal = document.getElementById("aiCfgModel").value.trim() || AI_PROVIDERS[aiCfgDraftProv].model;
+    const profileVal = document.getElementById("aiCfgProfile").value.trim();
+    const errEl = document.getElementById("aiCfgErr");
+    if (aiCfgDraftProv === "openai" && !urlVal) {
+      errEl.textContent = "自定义 OpenAI 兼容模式需要填写接口地址（URL）";
+      errEl.hidden = false;
+      return;
+    }
+    setAiApiKey(keyVal);
+    state.ai = normalizeAi({
+      provider: aiCfgDraftProv,
+      baseUrl: aiCfgDraftProv === "openai" ? urlVal : AI_PROVIDERS[aiCfgDraftProv].baseUrl,
+      model: modelVal,
+      style: (state.ai && state.ai.style) || "coach",
+      profile: profileVal
+    });
+    state.ui.reviewPromptOn = !!document.getElementById("aiCfgAutoOn").checked;
+    saveState();
+    closeAiCfgModal();
+    renderReviewAiBox(rvDay);
+    if (reviewModalEl && !reviewModalEl.hidden && rvModalDay) renderReviewModalContent(rvModalDay);
+    renderMorningReviewBar();
+    toast(keyVal ? "AI 设置已保存（Key 仅存本机）" : "AI 偏好已保存");
+  });
 }
 function renderSentSettings() {
   const renderChips = (elId, arr, cls, onDel) => {
@@ -8536,7 +9501,10 @@ if (sleepModalForm) {
     e.preventDefault();
     const v = sqReadForm();
     if (v.sleep === null && v.nap === null) { toast("请点一个时长或填一下小时数"); return; }
-    if (sleepQuickSave(true, true)) closeSleepModal();
+    if (sleepQuickSave(true, true)) {
+      closeSleepModal();
+      setTimeout(() => { if (typeof maybeOpenMorningReview === "function") maybeOpenMorningReview(); }, 180);
+    }
   });
 }
 if (btnSleepClear) {
@@ -8552,6 +9520,7 @@ if (btnSleepSkip) {
     state.ui.sleepPromptSkipDay = sqToday();
     saveState();
     closeSleepModal();
+    setTimeout(() => { if (typeof maybeOpenMorningReview === "function") maybeOpenMorningReview(); }, 180);
   });
 }
 if (sleepModal) {
@@ -8560,6 +9529,7 @@ if (sleepModal) {
       state.ui.sleepPromptSkipDay = sqToday();
       saveState();
       closeSleepModal();
+      setTimeout(() => { if (typeof maybeOpenMorningReview === "function") maybeOpenMorningReview(); }, 180);
     }
   });
 }
@@ -8834,6 +9804,8 @@ document.getElementById("btnManage").addEventListener("click", openManage);
 const MODAL_CLOSERS = {
   confirmModal: () => settleConfirm(false),
   sleepModal: () => { state.ui.sleepPromptSkipDay = sqToday(); saveState(); closeSleepModal(); },
+  reviewModal: closeReviewModal,
+  aiCfgModal: closeAiCfgModal,
   manageModal: closeManage,
   editModal: closeEdit,
   [BACK_MODAL_ID]: closeBackModal,
@@ -9073,6 +10045,7 @@ function rerenderAll() {
   renderHealth();
   renderHistory();
   if (typeof renderReview === "function") renderReview();
+  if (typeof renderMorningReviewBar === "function") renderMorningReviewBar();
   if (typeof renderCanteen === "function") renderCanteen();
   route();
 }
@@ -9174,6 +10147,7 @@ function toCloudPayload(s) {
   Object.keys(s).forEach(k => {
     if (k === "sync") return;
     if (k === "mealPhotos") return;
+    if (k === "ai") { const a = normalizeAi(s.ai); delete a.apiKey; out.ai = a; return; }
     if (k === "records") { out.records = (s.records || []).map(slimRecord); return; }
     if (k === "spans")   { out.spans   = (s.spans   || []).map(slimSpan);   return; }
     out[k] = s[k];
@@ -9402,6 +10376,32 @@ function mergeData(base, local, remote, pushSide) {
     /* 本机有分类但云端没有 → 至少保留本机那份，绝不返回空数组 */
     out[k] = list.length ? list : L;
   });
+
+  /* v25.15：每日 AI 复盘按日期+风格合并（保留较新版本，不丢任何已生成风格） */
+  const revL = normalizeReviews(local && local.reviews);
+  const revR = normalizeReviews(remote && remote.reviews);
+  const revMerged = {};
+  const revKeys = new Set([...Object.keys(revL), ...Object.keys(revR)]);
+  revKeys.forEach(dk => {
+    const a = revL[dk], b = revR[dk];
+    if (a && !b) { revMerged[dk] = a; return; }
+    if (!a && b) { revMerged[dk] = b; added++; return; }
+    const variants = {};
+    const sks = new Set([...Object.keys(a.variants), ...Object.keys(b.variants)]);
+    sks.forEach(sk => {
+      const va = a.variants[sk], vb = b.variants[sk];
+      if (va && !vb) variants[sk] = va;
+      else if (!va && vb) { variants[sk] = vb; added++; }
+      else variants[sk] = (vb.updatedAt || 0) > (va.updatedAt || 0) ? vb : va;
+    });
+    const newer = (b.updatedAt || 0) > (a.updatedAt || 0) ? b : a;
+    revMerged[dk] = {
+      activeStyle: variants[newer.activeStyle] ? newer.activeStyle : Object.keys(variants)[0],
+      updatedAt: Math.max(a.updatedAt || 0, b.updatedAt || 0),
+      variants
+    };
+  });
+  out.reviews = revMerged;
 
   /* UI 偏好不入共享，保持本机 */
   out.ui = local.ui;
@@ -10143,8 +11143,11 @@ if (state.sync && state.sync.enabled) {
 writeBackup(state);
 /* 检测「数据疑似被清空」：本机为空但备份里有数据 → 主动提示恢复 */
 detectDataLoss();
-/* v25.6：新的一天首次打开记录台，若今天还没记睡眠则自动弹窗询问 */
-setTimeout(() => { if (typeof maybeOpenSleepModal === "function") maybeOpenSleepModal(); }, 180);
+/* v25.6：新的一天首次打开记录台，若今天还没记睡眠则自动弹窗询问；睡眠已填时衔接昨日复盘 */
+setTimeout(() => {
+  if (typeof maybeOpenSleepModal === "function") maybeOpenSleepModal();
+  setTimeout(() => { if (typeof maybeOpenMorningReview === "function") maybeOpenMorningReview(); }, 120);
+}, 180);
 
 /* 若本机业务数据为空、而最近一份备份里有数据，说明可能是异常清空，主动提醒 */
 function detectDataLoss() {
@@ -10468,7 +11471,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.14 · 2026-12-15");
+    add("版本", "v25.15 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
