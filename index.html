@@ -6473,22 +6473,23 @@ function analyzeDayForReview(k) {
     text: lastRec ? lastRec.wordText : ""
   };
 
-  /* 逐条耗时 & 琐事超时/伪记录初筛 */
+  /* 逐条耗时 & 琐事超时/伪记录初筛（v25.19：严格复用时间线同款「做完记一条」算法：r.ts - prevAnchorTs，与主页显示分秒一致） */
   const timeline = [];
   const suspicious = [];
   for (let i = 0; i < recs.length; i++) {
     const r = recs[i];
-    const next = recs[i + 1] || null;
+    const prev = recs[i - 1] || null;
     const ownMin = (r.toTs && r.toTs > r.ts) ? Math.round((r.toTs - r.ts) / 60000) : 0;
-    let gapMin = 0;
-    if (!ownMin && next && !SLEEP_SKIP_RE.test(r.wordText)) {
-      const g = Math.round((next.ts - r.ts) / 60000);
-      if (g >= 1 && g <= 240) gapMin = g;
+    let prevMin = 0;
+    if (!ownMin && prev && !SLEEP_SKIP_RE.test(r.wordText)) {
+      const fromTs = typeof prevAnchorTs === "function" ? prevAnchorTs(prev, r.ts) : prev.ts;
+      const g = Math.round((r.ts - fromTs) / 60000);
+      if (g >= 1 && g <= 240) prevMin = g;
     }
-    const mins = ownMin || gapMin;
-    const isGap = !ownMin && gapMin > 0;
+    const mins = ownMin || prevMin;
+    const fromPrev = !ownMin && prevMin > 0;
     const place = typeof recPlace === "function" ? recPlace(r) : "";
-    timeline.push({ time: fmtTime(r.ts), text: r.wordText, mins, isGap, place });
+    timeline.push({ time: fmtTime(r.ts), text: r.wordText, mins, fromPrev, place });
 
     if (mins > 0) {
       const rule = CHORE_RULES.find(cr => cr.re.test(r.wordText));
@@ -6498,8 +6499,8 @@ function analyzeDayForReview(k) {
           text: r.wordText,
           mins,
           limit: rule.limit,
-          isGap,
-          nextText: next ? next.wordText : ""
+          fromPrev,
+          prevText: prev ? prev.wordText : ""
         });
       }
     }
@@ -6563,17 +6564,17 @@ function buildReviewPrompt(k, styleKey) {
   if (info.suspicious.length) {
     lines.push("【系统初筛：日常琐事耗时偏长（疑似拖延/一心二用）】");
     info.suspicious.forEach(s => {
-      lines.push("- " + s.time + "「" + s.text + "」" + (s.isGap ? "距下一条间隔约 " : "持续 ") + s.mins + " 分钟（常规参考 ≤" + s.limit + " 分钟" + (s.nextText ? "，下一条：" + s.nextText : "") + "）");
+      lines.push("- " + s.time + "「" + s.text + "」耗时 " + s.mins + " 分钟（常规参考 ≤" + s.limit + " 分钟" + (s.prevText ? "，上一条：" + s.prevText : "") + "）");
     });
   }
 
-  lines.push("【完整时间线（按时间先后，含凌晨 0–4 点熬夜段）】");
+  lines.push("【完整时间线（做完记一条，时间戳为完成时间，括号内耗时与主页时间线完全一致，含凌晨 0–4 点熬夜段）】");
   if (!info.timeline.length) {
     lines.push("（当天暂无时间线记录）");
   } else {
     info.timeline.slice(0, 80).forEach(it => {
       let s = it.time + " " + it.text;
-      if (it.mins) s += "（" + (it.isGap ? "至下条约 " : "历时 ") + it.mins + " 分钟）";
+      if (it.mins) s += "（耗时 " + it.mins + " 分钟）";
       if (it.place) s += " @" + it.place;
       lines.push("- " + s);
     });
@@ -6980,9 +6981,8 @@ function buildFlagsHtml(suspicious) {
   if (!suspicious || !suspicious.length) return "";
   let s = '<div class="rv-flags"><div class="rv-flags-t">疑似拖延 / 一心二用耗时点（' + suspicious.length + ' 处）</div>';
   suspicious.forEach(it => {
-    s += '<div class="rv-flag-item"><span class="tm">' + it.time + '</span>「' + escHtml(it.text) + '」'
-      + (it.isGap ? '距下条约 ' : '历时 ') + '<span class="dur">' + it.mins + ' 分钟</span>'
-      + '（常规 ≤' + it.limit + ' 分' + (it.nextText ? ' · 之后：' + escHtml(it.nextText) : '') + '）</div>';
+    s += '<div class="rv-flag-item"><span class="tm">' + it.time + '</span>「' + escHtml(it.text) + '」耗时 <span class="dur">' + it.mins + ' 分钟</span>'
+      + '（常规 ≤' + it.limit + ' 分' + (it.prevText ? ' · 接在「' + escHtml(it.prevText) + '」后' : '') + '）</div>';
   });
   s += '</div>';
   return s;
@@ -11716,7 +11716,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.18 · 2026-12-15");
+    add("版本", "v25.19 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
