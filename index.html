@@ -924,14 +924,56 @@ textarea.ta-auto {
 .ti-mark svg { width: 15px; height: 15px; }
 .ti-mark:hover { color: var(--accent-deep); }
 .ti-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 11px;
   color: var(--accent-deep);
   background: var(--accent-soft);
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  letter-spacing: .05em;
+  letter-spacing: .04em;
   flex: none;
+  cursor: pointer;
 }
+.ti-pill::after {
+  content: "▾";
+  font-size: 9px;
+  opacity: .65;
+  margin-left: 1px;
+}
+/* v25.13：待办状态自由选择浮层（点击状态标签直接选：待办 / 进行中 / 完成） */
+.todo-st-menu {
+  position: fixed;
+  z-index: 58;
+  min-width: 116px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: pop-in 140ms var(--ease);
+}
+.todo-st-menu[hidden] { display: none !important; }
+.todo-st-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text);
+  transition: background var(--dur) var(--ease);
+  white-space: nowrap;
+}
+.todo-st-opt:hover { background: var(--surface-soft); }
+.todo-st-opt.on { background: var(--accent-soft); color: var(--accent-deep); font-weight: 600; }
+.todo-st-opt .st-ic { width: 14px; text-align: center; font-size: 12px; flex: none; }
+.todo-st-opt .st-ck { margin-left: auto; font-size: 12px; color: var(--accent-deep); }
 .note-add.todo-add { margin-bottom: 18px; }
 .note-add.todo-add .ti-mark { color: var(--text-3); cursor: default; }
 
@@ -3135,7 +3177,7 @@ body.drawer-open { overflow: hidden; }
           <textarea id="todoInput" class="pill-input ta-auto ta-enter" rows="1" placeholder="写点什么，点 + 添加…" maxlength="80"></textarea>
           <button type="submit" class="add-btn" aria-label="添加待办">+</button>
         </form>
-        <p class="todo-hint">点方框或右边的标签切换：待办 → 进行中 → 完成，再点一下回到待办</p>
+        <p class="todo-hint">点左侧方框一键完成 / 取消；点右边状态标签可直接选择「待办 / 进行中 / 完成」</p>
         <div class="todo-groups" id="todoList"></div>
         <div class="todo-foot" id="todoFoot" hidden>
           <button class="ghost-btn danger" id="btnClear">清空已完成</button>
@@ -3463,6 +3505,7 @@ body.drawer-open { overflow: hidden; }
 </div>
 
 
+<div class="todo-st-menu" id="todoStatusMenu" role="menu" aria-label="选择待办状态" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <!-- v25.8：记录吃饭时弹窗问「吃了什么」并支持拍照 / 选图上传 -->
 <div class="modal-mask" id="mealPromptModal" hidden>
@@ -5082,9 +5125,9 @@ function renderCarryTodos() {
     const mark = document.createElement("button");
     mark.type = "button";
     mark.className = "ti-mark";
-    mark.setAttribute("aria-label", st === "doing" ? "标记为完成" : "标记为进行中");
+    mark.setAttribute("aria-label", "标记为完成");
     mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/>' + (st === "doing" ? '<circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>' : '') + '</svg>';
-    mark.addEventListener("click", () => toggleTodo(t.id));
+    mark.addEventListener("click", () => toggleTodoDone(t.id));
     const txt = document.createElement("span");
     txt.className = "ct-txt";
     txt.textContent = t.text;
@@ -5092,13 +5135,7 @@ function renderCarryTodos() {
     const dayEl = document.createElement("span");
     dayEl.className = "ct-day";
     dayEl.textContent = relDayKey(dk) || dk.slice(5);
-    const pill = document.createElement("span");
-    pill.className = "ti-pill st-" + st;
-    pill.setAttribute("role", "button");
-    pill.tabIndex = 0;
-    pill.textContent = st === "doing" ? "进行中" : "待办";
-    pill.addEventListener("click", () => toggleTodo(t.id));
-    pill.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); } });
+    const pill = buildTodoPillEl(t);
     row.append(mark, txt, dayEl, pill);
     panel.appendChild(row);
   });
@@ -5132,12 +5169,13 @@ function buildTodoPillEl(t) {
   const pill = document.createElement("span");
   pill.className = "ti-pill st-" + st;
   pill.textContent = st === "done" ? "完成" : st === "doing" ? "进行中" : "待办";
-  pill.title = "点一下切换状态";
+  pill.title = "点击选择待办状态";
   pill.setAttribute("role", "button");
+  pill.setAttribute("aria-haspopup", "menu");
   pill.tabIndex = 0;
-  pill.addEventListener("click", () => toggleTodo(t.id));
+  pill.addEventListener("click", (ev) => { ev.stopPropagation(); openTodoStatusMenu(t.id, pill); });
   pill.addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); }
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); openTodoStatusMenu(t.id, pill); }
   });
   return pill;
 }
@@ -5489,10 +5527,10 @@ function buildTodoRow(t, flashId) {
   const mark = document.createElement("button");
   mark.type = "button";
   mark.className = "ti-mark";
-  mark.setAttribute("aria-label", st === "done" ? "标记为未完成" : st === "doing" ? "标记为完成" : "标记为进行中");
-  /* v24 三态：待办 = 空方框；进行中 = 框内圆点；完成 = 打勾 */
+  mark.setAttribute("aria-label", st === "done" ? "标记为未完成" : "标记为完成");
+  /* v24 三态图标：待办 = 空方框；进行中 = 框内圆点；完成 = 打勾；v25.13 点方框直接一键完成/取消 */
   mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/>' + (st === "done" ? '<path d="m8.5 12.2 2.4 2.4 4.6-5"/>' : st === "doing" ? '<circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>' : '') + '</svg>';
-  mark.addEventListener("click", () => toggleTodo(t.id));
+  mark.addEventListener("click", () => toggleTodoDone(t.id));
 
   const time = document.createElement("span");
   time.className = "tl-time";
@@ -6619,8 +6657,8 @@ function todoRow(t) {
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = st === "done";
-    input.setAttribute("aria-label", st === "done" ? "标记为未完成" : st === "doing" ? "标记为完成" : "标记为进行中");
-    input.addEventListener("change", () => toggleTodo(t.id));
+    input.setAttribute("aria-label", st === "done" ? "标记为未完成" : "标记为完成");
+    input.addEventListener("change", () => toggleTodoDone(t.id));
     const box = document.createElement("span");
     box.className = "box";
     box.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>';
@@ -6630,17 +6668,8 @@ function todoRow(t) {
     text.className = "todo-text";
     text.textContent = t.text;
 
-    /* v25.2：状态做成明晃晃的标签 —— 待办 / 进行中 / 完成，点一下切换 */
-    const pill = document.createElement("span");
-    pill.className = "ti-pill st-" + st;
-    pill.textContent = st === "done" ? "完成" : st === "doing" ? "进行中" : "待办";
-    pill.title = "点一下切换状态";
-    pill.setAttribute("role", "button");
-    pill.tabIndex = 0;
-    pill.addEventListener("click", () => toggleTodo(t.id));
-    pill.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleTodo(t.id); }
-    });
+    /* v25.13：点状态标签直接弹出「待办 / 进行中 / 完成」自由选择 */
+    const pill = buildTodoPillEl(t);
 
     const edit = document.createElement("button");
     edit.className = "todo-edit";
@@ -6759,18 +6788,91 @@ function todoStatusOf(t) {
   if (t.status === "doing" || t.status === "done") return t.status;
   return t.done ? "done" : "todo";
 }
-/* v24：三态循环 —— 待办 → 进行中 → 完成 → 待办，点一下走一步（手机上单手操作） */
-function toggleTodo(id) {
+/* v25.13：直接设置任意待办状态（待办 / 进行中 / 完成），不再强制走三态循环 */
+function setTodoStatus(id, next) {
   const t = state.todos.find(t => t.id === id);
   if (!t) return;
-  const cur = todoStatusOf(t);
-  const next = cur === "todo" ? "doing" : cur === "doing" ? "done" : "todo";
+  if (next !== "todo" && next !== "doing" && next !== "done") return;
+  if (todoStatusOf(t) === next) { closeTodoStatusMenu(); return; }
   t.status = next;
-  t.done = next === "done"; /* done 与 status 同步，旧代码读 t.done 不受影响 */
+  t.done = next === "done";
   t.updatedAt = Date.now();
+  closeTodoStatusMenu();
   saveState();
   refreshRecordViews();
 }
+
+/* 点左侧方框：一键直达「完成」或取消回到「待办」（不再强迫先经过进行中） */
+function toggleTodoDone(id) {
+  const t = state.todos.find(t => t.id === id);
+  if (!t) return;
+  setTodoStatus(id, todoStatusOf(t) === "done" ? "todo" : "done");
+}
+
+/* 保留兼容函数名 */
+function toggleTodo(id) { toggleTodoDone(id); }
+
+/* v25.13：待办状态浮层选择器（点击状态标签自行选择：待办 / 进行中 / 完成） */
+const todoStatusMenuEl = document.getElementById("todoStatusMenu");
+let todoMenuTargetId = null;
+
+function closeTodoStatusMenu() {
+  if (todoStatusMenuEl) todoStatusMenuEl.hidden = true;
+  todoMenuTargetId = null;
+}
+
+function openTodoStatusMenu(id, anchorEl) {
+  if (!todoStatusMenuEl || !anchorEl) return;
+  if (!todoStatusMenuEl.hidden && todoMenuTargetId === id) {
+    closeTodoStatusMenu();
+    return;
+  }
+  const t = state.todos.find(x => x.id === id);
+  if (!t) return;
+  const cur = todoStatusOf(t);
+  todoMenuTargetId = id;
+  todoStatusMenuEl.innerHTML = "";
+  const opts = [
+    { key: "todo",  ic: "○", label: "待办" },
+    { key: "doing", ic: "◉", label: "进行中" },
+    { key: "done",  ic: "✓", label: "完成" },
+  ];
+  opts.forEach(o => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "todo-st-opt" + (cur === o.key ? " on" : "");
+    btn.dataset.status = o.key;
+    btn.setAttribute("role", "menuitemradio");
+    btn.setAttribute("aria-checked", cur === o.key ? "true" : "false");
+    btn.innerHTML = '<span class="st-ic">' + o.ic + '</span><span>' + o.label + '</span>' + (cur === o.key ? '<span class="st-ck">✓</span>' : "");
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setTodoStatus(id, o.key);
+    });
+    todoStatusMenuEl.appendChild(btn);
+  });
+
+  todoStatusMenuEl.hidden = false;
+  const rect = anchorEl.getBoundingClientRect();
+  const mw = todoStatusMenuEl.offsetWidth || 120;
+  const mh = todoStatusMenuEl.offsetHeight || 118;
+  let left = rect.right - mw;
+  if (left < 8) left = 8;
+  if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
+  let top = rect.bottom + 6;
+  if (top + mh > window.innerHeight - 10) top = Math.max(8, rect.top - mh - 6);
+  todoStatusMenuEl.style.left = Math.round(left) + "px";
+  todoStatusMenuEl.style.top = Math.round(top) + "px";
+}
+
+document.addEventListener("click", (e) => {
+  if (todoStatusMenuEl && !todoStatusMenuEl.hidden && !todoStatusMenuEl.contains(e.target)) {
+    closeTodoStatusMenu();
+  }
+});
+window.addEventListener("scroll", () => {
+  if (todoStatusMenuEl && !todoStatusMenuEl.hidden) closeTodoStatusMenu();
+}, { passive: true });
 
 function deleteTodo(id) {
   const snapshot = state.todos.find(t => t.id === id);
@@ -7808,9 +7910,9 @@ function renderHistory() {
         const mark = document.createElement("button");
         mark.type = "button";
         mark.className = "ti-mark";
-        mark.setAttribute("aria-label", rowSt === "done" ? "标记为未完成" : rowSt === "doing" ? "标记为完成" : "标记为进行中");
+        mark.setAttribute("aria-label", rowSt === "done" ? "标记为未完成" : "标记为完成");
         mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4.5"/>' + (rowSt === "done" ? '<path d="m8.5 12.2 2.4 2.4 4.6-5"/>' : rowSt === "doing" ? '<circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/>' : '') + '</svg>';
-        mark.addEventListener("click", () => toggleTodo(it.data.id));
+        mark.addEventListener("click", () => toggleTodoDone(it.data.id));
         row.appendChild(mark);
       }
 
@@ -8744,6 +8846,7 @@ const MODAL_CLOSERS = {
 };
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (todoStatusMenuEl && !todoStatusMenuEl.hidden) { closeTodoStatusMenu(); return; }
   const confirmEl = document.getElementById("confirmModal");
   if (confirmEl && !confirmEl.hidden) { MODAL_CLOSERS.confirmModal(); return; }
   const openMasks = [...document.querySelectorAll(".modal-mask:not([hidden])")];
@@ -10366,7 +10469,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.12 · 2026-12-13");
+    add("版本", "v25.13 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
