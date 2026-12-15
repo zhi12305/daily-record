@@ -6648,13 +6648,14 @@ function rankGeminiModels(models) {
   const score = (id) => {
     const low = id.toLowerCase();
     let s = 0;
-    if (low === "gemini-flash-latest") return 950;
-    if (low === "gemini-flash-lite-latest") return 920;
+    /* v25.18：免费额度高峰期旗舰 flash 常报 503 拥挤，优先选响应更快、更稳的 flash-lite 系列 */
+    if (low === "gemini-flash-lite-latest") return 980;
+    if (low === "gemini-flash-latest") return 940;
     const vm = low.match(/^gemini-(\d+(?:\.\d+)?)/);
     const ver = vm ? parseFloat(vm[1]) : 0;
     s += ver * 100;
-    if (low.includes("flash")) s += 45;
-    if (low.includes("lite")) s -= 8;
+    if (low.includes("flash-lite")) s += 65;
+    else if (low.includes("flash")) s += 45;
     if (low.includes("pro")) s += 15;
     if (low.includes("exp")) s -= 20;
     if (low.includes("preview")) s -= 5;
@@ -6727,45 +6728,64 @@ async function readSseStream(res, onEvent) {
   }
 }
 
-async function callGeminiOnce(apiKey, model, sys, user, signal, onProgress) {
+async function callGeminiOnce(apiKey, model, sys, user, parentSignal, onProgress) {
   const cleanModel = String(model || "").replace(/^models\//, "");
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cleanModel) + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(apiKey);
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: sys }] },
-      contents: [{ role: "user", parts: [{ text: user }] }],
-      generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
-    }),
-    signal
-  });
-  if (!res.ok) {
-    let detail = "";
-    try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
-    const err = new Error(
-      (res.status === 401 || res.status === 403)
-        ? ("Gemini API Key 无效或无权限（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
-        : res.status === 429
-          ? ("当前模型额度用完或限流（HTTP 429）" + (detail ? "：" + detail.slice(0, 140) : ""))
-          : ("Gemini 请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
-    );
-    err.status = res.status;
-    err.detail = detail;
-    throw err;
-  }
-  let full = "";
-  await readSseStream(res, (chunk) => {
-    const got = extractGeminiChunkText(chunk);
-    if (got.thinking && !full && onProgress) onProgress({ thinking: true, text: "" });
-    if (got.text) {
-      full += got.text;
-      if (onProgress) onProgress({ thinking: false, text: full });
+  /* 单模型 20 秒首包超时：避免一个拥挤模型白白占满 60 秒，超时即切下一个候选模型 */
+  const attemptCtl = new AbortController();
+  let timedOut = false;
+  let headTimer = setTimeout(() => { timedOut = true; attemptCtl.abort("attempt_timeout"); }, 20000);
+  const onParentAbort = () => attemptCtl.abort(parentSignal.reason || "parent");
+  if (parentSignal) parentSignal.addEventListener("abort", onParentAbort, { once: true });
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: sys }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+      }),
+      signal: attemptCtl.signal
+    });
+    clearTimeout(headTimer);
+    if (!res.ok) {
+      let detail = "";
+      try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
+      const err = new Error(
+        (res.status === 401 || res.status === 403)
+          ? ("Gemini（" + cleanModel + "）API Key 无效或无权限（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
+          : res.status === 429
+            ? ("Gemini（" + cleanModel + "）额度用完或限流（HTTP 429）" + (detail ? "：" + detail.slice(0, 140) : ""))
+            : ("Gemini（" + cleanModel + "）请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
+      );
+      err.status = res.status;
+      err.detail = detail;
+      throw err;
     }
-  });
-  full = full.trim();
-  if (!full) throw new Error("Gemini 返回内容为空，请重试");
-  return { text: full, model: cleanModel };
+    let full = "";
+    await readSseStream(res, (chunk) => {
+      const got = extractGeminiChunkText(chunk);
+      if (got.thinking && !full && onProgress) onProgress({ thinking: true, text: "" });
+      if (got.text) {
+        full += got.text;
+        if (onProgress) onProgress({ thinking: false, text: full });
+      }
+    });
+    full = full.trim();
+    if (!full) throw new Error("Gemini（" + cleanModel + "）返回内容为空，请重试");
+    return { text: full, model: cleanModel };
+  } catch (e) {
+    if (timedOut && !(parentSignal && parentSignal.aborted)) {
+      const te = new Error("Gemini（" + cleanModel + "）20 秒无响应，已尝试切换其他模型");
+      te.status = 503;
+      throw te;
+    }
+    throw e;
+  } finally {
+    clearTimeout(headTimer);
+    if (parentSignal) parentSignal.removeEventListener("abort", onParentAbort);
+  }
 }
 
 function stopAiReview() {
@@ -6831,7 +6851,7 @@ async function callAiReview(k, styleKey) {
       if (!tryList.length) {
         const list = await loadDiscovered();
         list.slice(0, 5).forEach(m => tryList.push(m));
-        if (!tryList.length) tryList.push("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite");
+        if (!tryList.length) tryList.push("gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-flash-latest");
       }
       for (let i = 0; i < tryList.length; i++) {
         const cand = tryList[i];
@@ -11696,7 +11716,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.17 · 2026-12-15");
+    add("版本", "v25.18 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
