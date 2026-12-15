@@ -3770,7 +3770,7 @@ body.drawer-open { overflow: hidden; }
       </div>
       <div class="rv-cfg-field">
         <label for="aiCfgModel"><span>模型名称</span></label>
-        <input id="aiCfgModel" type="text" placeholder="gemini-2.5-flash">
+        <input id="aiCfgModel" type="text" placeholder="auto（自动选最新可用 Flash 模型）">
       </div>
       <div class="rv-cfg-field">
         <label for="aiCfgProfile">
@@ -3809,11 +3809,11 @@ const DEFAULT_AI_PROFILE = "「到梦空间」属于正事/学生活动；冬季
 const AI_PROVIDERS = {
   gemini: {
     name: "Gemini（免费）",
-    model: "gemini-2.5-flash",
+    model: "auto",
     baseUrl: "",
     link: "https://aistudio.google.com/apikey",
     linkTxt: "免费申请 Gemini Key ↗",
-    hint: "Google AI Studio 免费额度每天几百次，每天复盘 1 次完全免费（需开梯子）"
+    hint: "Google AI Studio 免费额度每天几百次（需开梯子）；模型填 auto 会自动匹配当前账号最新可用的 Flash 模型"
   },
   deepseek: {
     name: "DeepSeek",
@@ -3849,7 +3849,7 @@ function setAiApiKey(k) {
   } catch (_) {}
 }
 function defaultAi() {
-  return { provider: "gemini", baseUrl: "", model: "gemini-2.5-flash", style: "coach", profile: DEFAULT_AI_PROFILE };
+  return { provider: "gemini", baseUrl: "", model: "auto", style: "coach", profile: DEFAULT_AI_PROFILE };
 }
 function normalizeAi(v) {
   const d = defaultAi();
@@ -6629,6 +6629,81 @@ function renderAiTextHtml(raw) {
   return html || "<p>（暂无内容）</p>";
 }
 
+/* v25.16：自动探测当前 Gemini Key 可用的最新 Flash 模型，彻底避免 Google 下线旧模型名导致 404 */
+function rankGeminiModels(models) {
+  const skipRe = /embedding|imagen|veo|tts|audio|image|robotics|computer-use|deep-research|learnlm|aqa|bisection|vision|nano|gemma/i;
+  const list = (Array.isArray(models) ? models : []).filter(m => {
+    if (!m || typeof m.name !== "string") return false;
+    const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+    if (!methods.includes("generateContent")) return false;
+    const id = m.name.replace(/^models\//, "");
+    if (!/^gemini-/i.test(id)) return false;
+    if (skipRe.test(id)) return false;
+    return true;
+  }).map(m => m.name.replace(/^models\//, ""));
+
+  const score = (id) => {
+    const low = id.toLowerCase();
+    let s = 0;
+    if (low === "gemini-flash-latest") return 950;
+    if (low === "gemini-flash-lite-latest") return 920;
+    const vm = low.match(/^gemini-(\d+(?:\.\d+)?)/);
+    const ver = vm ? parseFloat(vm[1]) : 0;
+    s += ver * 100;
+    if (low.includes("flash")) s += 45;
+    if (low.includes("lite")) s -= 8;
+    if (low.includes("pro")) s += 15;
+    if (low.includes("exp")) s -= 20;
+    if (low.includes("preview")) s -= 5;
+    if (/-\d{3,}$/.test(low)) s -= 12; /* 优先无日期后缀的稳定别名 */
+    return s;
+  };
+
+  return [...new Set(list)].sort((a, b) => score(b) - score(a));
+}
+
+async function discoverGeminiModels(apiKey, signal) {
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?key=" + encodeURIComponent(apiKey), { signal });
+  if (!res.ok) return [];
+  const data = await res.json();
+  return rankGeminiModels(data && data.models);
+}
+
+async function callGeminiOnce(apiKey, model, sys, user, signal) {
+  const cleanModel = String(model || "").replace(/^models\//, "");
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(cleanModel) + ":generateContent?key=" + encodeURIComponent(apiKey);
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: sys }] },
+      contents: [{ role: "user", parts: [{ text: user }] }],
+      generationConfig: { temperature: 0.7 }
+    }),
+    signal
+  });
+  if (!res.ok) {
+    let detail = "";
+    try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
+    const err = new Error(
+      (res.status === 401 || res.status === 403)
+        ? ("Gemini API Key 无效或无权限（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
+        : res.status === 429
+          ? "请求太频繁或当日免费额度用完（HTTP 429），稍后再试"
+          : ("Gemini 请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""))
+    );
+    err.status = res.status;
+    err.detail = detail;
+    throw err;
+  }
+  const data = await res.json();
+  const cand = data && data.candidates && data.candidates[0];
+  const parts = cand && cand.content && cand.content.parts;
+  const text = Array.isArray(parts) ? parts.map(p => p.text || "").join("").trim() : "";
+  if (!text) throw new Error("Gemini 返回内容为空，请重试");
+  return { text, model: cleanModel };
+}
+
 async function callAiReview(k, styleKey) {
   const apiKey = getAiApiKey();
   if (!apiKey) {
@@ -6651,37 +6726,55 @@ async function callAiReview(k, styleKey) {
   const timer = setTimeout(() => ctl.abort(), 35000);
   try {
     let text = "";
+    let usedModel = ai.model || AI_PROVIDERS[ai.provider].model;
     if (ai.provider === "gemini") {
-      const model = ai.model || AI_PROVIDERS.gemini.model;
-      const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: sys }] },
-          contents: [{ role: "user", parts: [{ text: user }] }],
-          generationConfig: { temperature: 0.7 }
-        }),
-        signal: ctl.signal
-      });
-      if (!res.ok) {
-        let detail = "";
-        try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
-        if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error("Gemini API Key 无效或无权限（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 80) : ""));
-        if (res.status === 429) throw new Error("请求太频繁或当日免费额度用完（HTTP 429），稍后再试");
-        throw new Error("Gemini 请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 80) : ""));
+      const configured = (ai.model || "").trim();
+      const tried = new Set();
+      let lastErr = null;
+      const tryList = [];
+      if (configured && configured.toLowerCase() !== "auto") tryList.push(configured);
+      /* 若配置的是 auto，先探测可用模型；若配置了指定模型，先直接试，遇 404 再自动探测兜底 */
+      let discovered = null;
+      const loadDiscovered = async () => {
+        if (discovered !== null) return discovered;
+        try { discovered = await discoverGeminiModels(apiKey, ctl.signal); } catch (_) { discovered = []; }
+        return discovered;
+      };
+      if (!tryList.length) {
+        const list = await loadDiscovered();
+        list.slice(0, 5).forEach(m => tryList.push(m));
+        if (!tryList.length) tryList.push("gemini-flash-latest", "gemini-2.5-flash-lite");
       }
-      const data = await res.json();
-      const cand = data && data.candidates && data.candidates[0];
-      const parts = cand && cand.content && cand.content.parts;
-      text = Array.isArray(parts) ? parts.map(p => p.text || "").join("").trim() : "";
-      if (!text) throw new Error("Gemini 返回内容为空，请重试");
+      for (let i = 0; i < tryList.length; i++) {
+        const cand = tryList[i];
+        if (!cand || tried.has(cand)) continue;
+        tried.add(cand);
+        try {
+          const out = await callGeminiOnce(apiKey, cand, sys, user, ctl.signal);
+          text = out.text;
+          usedModel = out.model;
+          /* 自动纠正已下线的旧模型名，后续直连不绕路 */
+          if (state.ai.model !== usedModel) state.ai.model = usedModel;
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (err && err.status === 404) {
+            const list = await loadDiscovered();
+            list.slice(0, 6).forEach(m => { if (!tried.has(m) && !tryList.includes(m)) tryList.push(m); });
+            continue;
+          }
+          throw err;
+        }
+      }
+      if (!text) throw (lastErr || new Error("未找到当前 Key 可用的 Gemini 模型，请检查 AI 设置"));
     } else {
       const url = ai.provider === "deepseek"
         ? (ai.baseUrl || AI_PROVIDERS.deepseek.baseUrl)
         : (ai.baseUrl || "").trim();
       if (!url) throw new Error("请先在 AI 设置里填写接口地址（Base URL）");
       const model = ai.model || AI_PROVIDERS[ai.provider].model;
+      usedModel = model;
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -6703,7 +6796,7 @@ async function callAiReview(k, styleKey) {
         try { const j = await res.json(); detail = (j && j.error && j.error.message) || ""; } catch (_) {}
         if (res.status === 401 || res.status === 403) throw new Error("API Key 无效或余额不足（HTTP " + res.status + "）");
         if (res.status === 429) throw new Error("请求触发限流或余额不足（HTTP 429）");
-        throw new Error("接口请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 80) : ""));
+        throw new Error("接口请求失败（HTTP " + res.status + "）" + (detail ? "：" + detail.slice(0, 200) : ""));
       }
       const data = await res.json();
       const msg = data && data.choices && data.choices[0] && data.choices[0].message;
@@ -6716,7 +6809,7 @@ async function callAiReview(k, styleKey) {
     const now = Date.now();
     state.reviews[k].variants[sk] = {
       text: text.slice(0, 4000),
-      model: ai.model || AI_PROVIDERS[ai.provider].model,
+      model: usedModel,
       provider: ai.provider,
       updatedAt: now
     };
@@ -11471,7 +11564,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.15 · 2026-12-15");
+    add("版本", "v25.16 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
