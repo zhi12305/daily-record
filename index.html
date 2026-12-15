@@ -6451,9 +6451,8 @@ function analyzeDayForReview(k) {
   const memos = state.memos.filter(m => dayKey(Number(m.createdAt) || Date.now()) === k);
   const meals = (state.meals || []).filter(m => m.date === k);
 
-  /* 睡眠：k 当天的健康记录（前一晚睡）+ k+1 次日早上填的睡眠（k 这一晚睡了多久） */
+  /* v25.21：严格使用当天 k 自己的健康记录（含夜间睡眠 + 午睡），绝不跨天挪用次日睡眠 */
   const hpDay = (state.health || []).find(x => x.date === k) || null;
-  const hpNext = (state.health || []).find(x => x.date === shiftDayKey(k, 1)) || null;
 
   /* 熬夜检测：保留 00:00–04:00 算前一天规则，直接从当天的 0–4 点记录识别熬夜到几点 */
   const lateRecs = recs.filter(r => {
@@ -6492,7 +6491,10 @@ function analyzeDayForReview(k) {
     timeline.push({ time: fmtTime(r.ts), text: r.wordText, mins, fromPrev, place });
 
     if (mins > 0) {
-      const rule = CHORE_RULES.find(cr => cr.re.test(r.wordText));
+      /* v25.21：多件事逗号/顿号拼写的诚实记录（如「反重力，看漫画，听歌，上厕所」）不算单件琐事伪记录 */
+      const txtTrim = String(r.wordText || "").trim();
+      const isMultiItem = /[，,、；;+＋\/]/.test(txtTrim) || txtTrim.length > 14;
+      const rule = !isMultiItem ? CHORE_RULES.find(cr => cr.re.test(txtTrim)) : null;
       if (rule && mins > rule.limit) {
         suspicious.push({
           time: fmtTime(r.ts),
@@ -6515,7 +6517,7 @@ function analyzeDayForReview(k) {
     const pt = state.todos.filter(t => dayKey(Number(t.createdAt) || Date.now()) === pk);
     const pDone = pt.filter(t => todoStatusOf(t) === "done").length;
     const pLate = pr.filter(r => { const h = new Date(r.ts).getHours(); return h >= 0 && h < 4; });
-    const pHp = (state.health || []).find(x => x.date === shiftDayKey(pk, 1)) || (state.health || []).find(x => x.date === pk);
+    const pHp = (state.health || []).find(x => x.date === pk);
     prevDays.push({
       date: pk,
       recCount: pr.length,
@@ -6523,11 +6525,12 @@ function analyzeDayForReview(k) {
       todoTotal: pt.length,
       lateTime: pLate.length ? fmtTime(pLate[pLate.length - 1].ts) : (pr.length ? fmtTime(pr[pr.length - 1].ts) : ""),
       isLate: pLate.length > 0,
-      sleep: pHp && pHp.sleep ? fmtMinsShort(pHp.sleep) : ""
+      sleep: pHp && pHp.sleep ? fmtMinsShort(pHp.sleep) : "",
+      nap: pHp && pHp.nap ? fmtMinsShort(pHp.nap) : ""
     });
   }
 
-  return { k, recs, warns, goods, tds, tdsDone, spans, memos, meals, hpDay, hpNext, lateNight, timeline, suspicious, prevDays };
+  return { k, recs, warns, goods, tds, tdsDone, spans, memos, meals, hpDay, lateNight, timeline, suspicious, prevDays };
 }
 
 function buildReviewPrompt(k, styleKey) {
@@ -6553,13 +6556,20 @@ function buildReviewPrompt(k, styleKey) {
   if (ai.profile && ai.profile.trim()) {
     lines.push("【用户背景与关注点】" + ai.profile.trim());
   }
-  const sleepNight = info.hpNext && info.hpNext.sleep ? fmtMinsShort(info.hpNext.sleep) : "";
-  const sleepPrev = info.hpDay && info.hpDay.sleep ? fmtMinsShort(info.hpDay.sleep) : "";
+  const sleepMin = (info.hpDay && info.hpDay.sleep) || 0;
+  const napMin = (info.hpDay && info.hpDay.nap) || 0;
   lines.push("【精准统计（代码已算好，请直接采用）】");
   lines.push("- 记录：" + info.recs.length + " 条；待办完成：" + info.tdsDone + "/" + info.tds.length + "；持续期间：" + info.spans.length + " 段；备忘：" + info.memos.length + " 条");
   lines.push("- 熬夜检测：" + (info.lateNight.isLate ? ("熬夜至凌晨 " + info.lateNight.time + "（最后记录：" + info.lateNight.text + "，凌晨共 " + info.lateNight.count + " 条）") : (info.lateNight.time ? ("未过零点，最后记录 " + info.lateNight.time + "（" + info.lateNight.text + "）") : "无记录")));
-  if (sleepNight) lines.push("- 这一晚睡了（次日醒来填报）：" + sleepNight);
-  if (sleepPrev) lines.push("- 当天起床前那一晚睡了：" + sleepPrev);
+  if (sleepMin || napMin) {
+    let sl = "- 当天睡眠记录：";
+    if (sleepMin) sl += "夜间 " + fmtMinsShort(sleepMin);
+    if (napMin) sl += (sleepMin ? " + " : "") + "午睡 " + fmtMinsShort(napMin);
+    if (sleepMin && napMin) sl += "（合计 " + fmtMinsShort(sleepMin + napMin) + "）";
+    lines.push(sl);
+  } else {
+    lines.push("- 当天睡眠记录：未填");
+  }
 
   if (info.suspicious.length) {
     lines.push("【系统初筛：日常琐事耗时偏长（疑似拖延/一心二用）】");
@@ -6602,7 +6612,7 @@ function buildReviewPrompt(k, styleKey) {
   if (info.prevDays.length) {
     lines.push("【近几日趋势参考】");
     info.prevDays.forEach(p => {
-      lines.push("- " + p.date + "：" + p.recCount + " 条记录，待办 " + p.todoDone + "/" + p.todoTotal + (p.isLate ? ("，熬夜至 " + p.lateTime) : (p.lateTime ? ("，收尾 " + p.lateTime) : "")) + (p.sleep ? ("，睡眠 " + p.sleep) : ""));
+      lines.push("- " + p.date + "：" + p.recCount + " 条记录，待办 " + p.todoDone + "/" + p.todoTotal + (p.isLate ? ("，熬夜至 " + p.lateTime) : (p.lateTime ? ("，收尾 " + p.lateTime) : "")) + (p.sleep ? ("，睡眠 " + p.sleep + (p.nap ? "+" + p.nap + "午睡" : "")) : ""));
     });
   }
 
@@ -7071,9 +7081,12 @@ function renderReview() {
   document.getElementById("rvToday").hidden = (k === todayK);
 
   const info = analyzeDayForReview(k);
-  const sleepMin = (info.hpNext && info.hpNext.sleep) || (info.hpDay && info.hpDay.sleep) || 0;
-  const sleepTxt = fmtMinsShort(sleepMin);
-  const sleepLbl = (info.hpNext && info.hpNext.sleep) ? "当晚睡眠" : "睡眠";
+  const sleepMin = (info.hpDay && info.hpDay.sleep) || 0;
+  const napMin = (info.hpDay && info.hpDay.nap) || 0;
+  const sleepTxt = sleepMin
+    ? (fmtMinsShort(sleepMin) + (napMin ? (" · 午睡 " + fmtMinsShort(napMin)) : ""))
+    : (napMin ? ("午睡 " + fmtMinsShort(napMin)) : "—");
+  const sleepLbl = "睡眠";
   const lateVal = info.lateNight.isLate
     ? ("熬夜至 " + info.lateNight.time)
     : (info.lateNight.time ? (info.lateNight.time + " 收尾") : "—");
@@ -7102,7 +7115,7 @@ function renderReview() {
   };
   html += block("标红的记录", info.warns, "sent-warn");
   html += block("标绿的记录", info.goods, "sent-good");
-  if (!info.recs.length && !info.tds.length && !info.memos.length && !info.spans.length) {
+  if (!info.recs.length && !info.tds.length && !info.memos.length && !info.spans.length && !sleepMin && !napMin) {
     html = '<div class="rv-insight">这一天还没有记录。回到记录台，从一件事开始。</div>';
   }
   document.getElementById("rvBody").innerHTML = html;
@@ -7158,11 +7171,14 @@ function renderReviewModalContent(k) {
   if (titleEl) titleEl.textContent = k === shiftDayKey(dayKey(Date.now()), -1) ? "早安 · 昨日复盘" : "每日复盘";
   if (subEl) subEl.textContent = fmtDayLabel(k) + " · 保留 0–4 点熬夜归属规则";
 
-  const sleepMin = (info.hpNext && info.hpNext.sleep) || (info.hpDay && info.hpDay.sleep) || 0;
+  const sleepMin = (info.hpDay && info.hpDay.sleep) || 0;
+  const napMin = (info.hpDay && info.hpDay.nap) || 0;
   const pills = [];
   pills.push('<span class="rv-modal-pill">记录 ' + info.recs.length + ' 条</span>');
   pills.push('<span class="rv-modal-pill">待办 ' + info.tdsDone + '/' + info.tds.length + '</span>');
-  if (sleepMin) pills.push('<span class="rv-modal-pill">睡眠 ' + fmtMinsShort(sleepMin) + '</span>');
+  if (sleepMin || napMin) {
+    pills.push('<span class="rv-modal-pill">睡眠 ' + (sleepMin ? fmtMinsShort(sleepMin) : "") + (napMin ? ((sleepMin ? " + 午睡 " : "午睡 ") + fmtMinsShort(napMin)) : "") + '</span>');
+  }
   if (info.lateNight.isLate) pills.push('<span class="rv-modal-pill warn">熬夜至 ' + info.lateNight.time + '</span>');
   else if (info.lateNight.time) pills.push('<span class="rv-modal-pill good">' + info.lateNight.time + ' 收尾</span>');
   document.getElementById("rvModalMeta").innerHTML = pills.join("");
@@ -11715,7 +11731,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.20 · 2026-12-15");
+    add("版本", "v25.21 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
