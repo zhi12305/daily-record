@@ -1,10 +1,12 @@
 /* ============================================================
    每日记录 —— Service Worker
-   策略：同源 GET 请求「缓存优先，网络回退」；
-        导航请求「网络优先，离线回退缓存」——保证断网也能打开。
-   升级：CACHE 版本号 +1，activate 时清理旧缓存。
+   策略（v25.14）：
+     - 页面导航 / HTML：缓存优先秒开 + 后台静默拉新（Stale-While-Revalidate），
+       彻底避免唤醒主屏幕 PWA 时死等网络导致「卡 2 秒后整页重置」；首次无缓存走网络。
+     - 其余同源静态资源：缓存优先，网络回退。
+   升级：CACHE 版本号 +1，install 阶段强制 no-cache 预拉新版壳资源，activate 清理旧缓存。
    ============================================================ */
-const CACHE = "daily-record-v46";
+const CACHE = "daily-record-v47";
 
 const APP_SHELL = [
   "./",
@@ -19,8 +21,15 @@ const APP_SHELL = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .catch(() => {}) /* 个别资源失败不阻塞安装 */
+      .then((cache) =>
+        Promise.all(
+          APP_SHELL.map((u) =>
+            fetch(new Request(u, { cache: "no-cache" }))
+              .then((res) => { if (res && res.ok) return cache.put(u, res); })
+              .catch(() => {}) /* 个别资源失败不阻塞安装 */
+          )
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -38,39 +47,29 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
 
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; /* 只拦本站，比赛链接照常走网络 */
+  if (url.origin !== self.location.origin) return; /* 只拦本站，外链与 API 照常走网络 */
 
-  /* 页面导航：网络优先（绕过 HTTP 缓存），仅响应成功才回写缓存，失败时离线回退 */
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req, { cache: "no-cache" })
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() =>
-          caches.match(req).then((hit) => hit || caches.match("./index.html"))
-        )
-    );
-    return;
-  }
-
-  /* 静态资源：HTML 一律网络优先（保证更新立刻可见），其余缓存优先 */
-  const isHTML = req.destination === "document" || /\.html?($|\?)/.test(url.pathname);
+  /* 页面导航与 HTML：缓存优先秒开 + 后台静默拉新（绕过 HTTP 缓存），仅响应成功才回写缓存 */
+  const isHTML = req.mode === "navigate" || req.destination === "document" || /\.html?($|\?)/.test(url.pathname);
   if (isHTML) {
     event.respondWith(
-      fetch(req, { cache: "no-cache" })
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
+      caches.open(CACHE).then(async (cache) => {
+        const hit = (await cache.match(req)) || (await cache.match("./index.html")) || (await cache.match("./"));
+        const netPromise = fetch(req, { cache: "no-cache" })
+          .then((res) => {
+            if (res && res.ok) {
+              cache.put(req, res.clone());
+              if (req.mode === "navigate") cache.put("./index.html", res.clone());
+            }
+            return res;
+          })
+          .catch(() => null);
+        if (hit) {
+          event.waitUntil(netPromise);
+          return hit;
+        }
+        return (await netPromise) || caches.match("./index.html");
+      })
     );
     return;
   }

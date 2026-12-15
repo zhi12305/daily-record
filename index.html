@@ -5862,11 +5862,13 @@ if (memoForm) {
   });
 }
 
-/* 待办相关改动后统一刷新：时间线（混排）+ 待办视图 + 历史 */
+/* 待办相关改动后按当前视图刷新（v25.14：避免在记录台点待办时同步重绘全量历史 DOM） */
 function refreshRecordViews(flashId) {
-  renderTimeline(flashId);
-  renderTodos();
-  renderHistory();
+  const cur = document.body.dataset.view || "record";
+  if (cur === "record") renderTimeline(flashId);
+  if (cur === "todo") renderTodos();
+  if (cur === "history") renderHistory();
+  if (cur === "review" && typeof renderReview === "function") renderReview();
 }
 
 /* ============================================================
@@ -10129,10 +10131,7 @@ applySidebar();
 applyMovesToggle();
 tickClock();
 renderWords();
-renderTimeline();
-renderTodos();
-renderHealth();
-renderHistory();
+/* v25.14：启动仅由 route() 渲染当前首屏视图，不再把未打开的历史/待办/健康全量 DOM 阻塞首屏 */
 route();
 setCloudBadge();
 /* 已连接共享码：启动时拉一次云端，并开启轮询 */
@@ -10469,7 +10468,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.13 · 2026-12-15");
+    add("版本", "v25.14 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
