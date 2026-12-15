@@ -6707,26 +6707,25 @@ async function readSseStream(res, onEvent) {
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = "";
+  const flushLine = (raw) => {
+    const line = raw.trim();
+    if (!line.startsWith("data:")) return;
+    const payload = line.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    try { onEvent(JSON.parse(payload), false); } catch (_) {}
+  };
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
     buf += dec.decode(value, { stream: true });
     let idx;
     while ((idx = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, idx).trim();
+      flushLine(buf.slice(0, idx));
       buf = buf.slice(idx + 1);
-      if (!line.startsWith("data:")) continue;
-      const payload = line.slice(5).trim();
-      if (!payload || payload === "[DONE]") continue;
-      try { onEvent(JSON.parse(payload), false); } catch (_) {}
     }
   }
-  if (buf.trim().startsWith("data:")) {
-    const payload = buf.trim().slice(5).trim();
-    if (payload && payload !== "[DONE]") {
-      try { onEvent(JSON.parse(payload), false); } catch (_) {}
-    }
-  }
+  buf += dec.decode();
+  if (buf.trim()) buf.split("\n").forEach(flushLine);
 }
 
 async function callGeminiOnce(apiKey, model, sys, user, parentSignal, onProgress) {
@@ -6745,7 +6744,7 @@ async function callGeminiOnce(apiKey, model, sys, user, parentSignal, onProgress
       body: JSON.stringify({
         system_instruction: { parts: [{ text: sys }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+        generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
       }),
       signal: attemptCtl.signal
     });
@@ -11716,7 +11715,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.19 · 2026-12-15");
+    add("版本", "v25.20 · 2026-12-15");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
