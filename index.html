@@ -5495,12 +5495,30 @@ function spansForDay(k) {
   }).sort((a, b) => a.startTs - b.startTs);
 }
 
+/* v25.23：判断某条记录归属的期间块（显式 spanId 或时间落在期间区间内） */
+function recSpanOf(r) {
+  if (!r || !state.spans || !state.spans.length) return null;
+  if (r.spanId) {
+    const hit = state.spans.find(x => x.id === r.spanId);
+    if (hit) return hit;
+  }
+  const hits = state.spans.filter(x => r.ts >= x.startTs && (x.endTs ? r.ts <= x.endTs : true));
+  return hits.length ? hits.sort((x, y) => y.startTs - x.startTs)[0] : null;
+}
+
 function buildRecordDiffMap() {
   const recs = [...state.records].sort((a, b) => a.ts - b.ts);
   const diffMap = {};
   for (let i = 1; i < recs.length; i++) {
     if (!recs[i].ts || !recs[i - 1].ts) continue;
     if (recDay(recs[i]) !== recDay(recs[i - 1])) continue;
+    /* v25.23：期间内第一条记录（上一条不在同一个期间内）不跨期间往前相减，
+       避免把「19:17 期间外 → 22:30 期间内用牙线」误算成 3 小时 13 分 */
+    const curSp = recSpanOf(recs[i]);
+    if (curSp) {
+      const prevSp = recSpanOf(recs[i - 1]);
+      if (!prevSp || prevSp.id !== curSp.id) continue;
+    }
     const fromTs = prevAnchorTs(recs[i - 1], recs[i].ts);
     diffMap[recs[i].id] = fmtDiff(recs[i].ts - fromTs);
   }
@@ -6535,7 +6553,7 @@ const CHORE_RULES = [
   { re: /洗澡|洗头|吹头发/, limit: 40, label: "洗澡洗头" },
   { re: /吃饭|早饭|午饭|晚饭|买饭|外卖|食堂/, limit: 55, label: "吃饭买饭" }
 ];
-const SLEEP_SKIP_RE = /上床|关灯|睡觉|午睡|起床|醒来|睡着/;
+const SLEEP_SKIP_RE = /起床|醒来|睡醒/;
 
 function fmtMinsShort(m) {
   if (!m || m <= 0) return "—";
@@ -6585,7 +6603,10 @@ function analyzeDayForReview(k) {
     const prev = recs[i - 1] || null;
     const ownMin = (r.toTs && r.toTs > r.ts) ? Math.round((r.toTs - r.ts) / 60000) : 0;
     let prevMin = 0;
-    if (!ownMin && prev && !SLEEP_SKIP_RE.test(r.wordText)) {
+    const curSp = typeof recSpanOf === "function" ? recSpanOf(r) : null;
+    const prevSp = (curSp && prev && typeof recSpanOf === "function") ? recSpanOf(prev) : null;
+    const firstInSpan = !!(curSp && (!prevSp || prevSp.id !== curSp.id));
+    if (!ownMin && prev && !firstInSpan && !SLEEP_SKIP_RE.test(r.wordText)) {
       const fromTs = typeof prevAnchorTs === "function" ? prevAnchorTs(prev, r.ts) : prev.ts;
       const g = Math.round((r.ts - fromTs) / 60000);
       if (g >= 1 && g <= 240) prevMin = g;
@@ -12165,7 +12186,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.22 · 2026-12-16");
+    add("版本", "v25.23 · 2026-12-16");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
