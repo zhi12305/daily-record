@@ -2856,6 +2856,36 @@ body.drawer-open { overflow: hidden; }
 
 /* 复盘页 */
 .rv-sec-title { font-size: 14.5px; font-weight: 600; margin-bottom: 6px; }
+.rv-modes {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  padding: 4px; margin-bottom: 12px;
+  border-radius: 12px; background: var(--surface-soft);
+}
+.rv-mode-btn {
+  padding: 7px 6px; border-radius: 9px;
+  font-size: 13px; font-weight: 500; color: var(--text-2); text-align: center;
+  transition: background .15s, color .15s;
+}
+.rv-mode-btn.on {
+  background: var(--surface-hi); color: var(--accent-deep); font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.rv-period-list { margin: 8px 0 12px; border-top: 1px solid var(--line-soft); }
+.rv-period-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 7px 2px; border-bottom: 1px solid var(--line-soft);
+  font-size: 12.5px; color: var(--text-2);
+}
+.rv-period-row .p-day { font-weight: 600; color: var(--text-1); min-width: 78px; flex: none; font-variant-numeric: tabular-nums; }
+.rv-period-row .p-stat { font-variant-numeric: tabular-nums; }
+.rv-period-row .p-late { margin-left: auto; font-size: 11.5px; color: var(--sent-warn); font-variant-numeric: tabular-nums; }
+.rv-period-row .p-ok { margin-left: auto; font-size: 11.5px; color: var(--text-3); }
+.rv-top-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.rv-top-chip {
+  font-size: 12px; padding: 4px 9px; border-radius: 999px;
+  background: var(--surface-soft); color: var(--text-2);
+}
+.rv-top-chip b { color: var(--text-1); font-weight: 600; margin-left: 3px; font-variant-numeric: tabular-nums; }
 .rv-daynav { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .rv-daynav .rv-date { flex: 1; text-align: center; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rv-daynav .ghost-btn { padding: 5px 8px; flex: none; }
@@ -3308,6 +3338,11 @@ body.drawer-open { overflow: hidden; }
         </div>
       </header>
       <div class="card">
+        <div class="rv-modes" id="rvModes" role="tablist" aria-label="复盘周期">
+          <button type="button" class="rv-mode-btn on" data-rv-mode="day" role="tab" aria-selected="true">日总结</button>
+          <button type="button" class="rv-mode-btn" data-rv-mode="week" role="tab" aria-selected="false">周总结</button>
+          <button type="button" class="rv-mode-btn" data-rv-mode="month" role="tab" aria-selected="false">月总结</button>
+        </div>
         <div class="rv-daynav">
           <button type="button" class="ghost-btn" id="rvPrev">← 前一天</button>
           <span class="rv-date" id="rvDate"></span>
@@ -3862,11 +3897,25 @@ function normalizeAi(v) {
   d.profile = typeof v.profile === "string" ? v.profile.slice(0, 600) : DEFAULT_AI_PROFILE;
   return d;
 }
+/* v25.22：复盘存储键支持日（YYYY-MM-DD）、周（W:YYYY-MM-DD 周一起始）、月（M:YYYY-MM） */
+function validReviewKey(dk) {
+  const s = String(dk || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return validDate(s);
+  if (/^W:\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const d = validDate(s.slice(2));
+    return d ? ("W:" + d) : "";
+  }
+  if (/^M:\d{4}-\d{2}$/.test(s)) {
+    const m = Number(s.slice(7, 9));
+    return (m >= 1 && m <= 12) ? s : "";
+  }
+  return "";
+}
 function normalizeReviews(v) {
   const out = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   Object.keys(v).forEach(dk => {
-    const k = validDate(dk);
+    const k = validReviewKey(dk);
     const item = v[dk];
     if (!k || !item || typeof item !== "object") return;
     const variants = {};
@@ -6398,8 +6447,11 @@ function maybeMealPrompt(rec) {
   } catch (_) {}
 }
 
-/* ---- 复盘页与 AI 智能复盘（v25.15） ---- */
+/* ---- 复盘页与 AI 智能复盘（v25.15 / v25.22 支持日・周・月三维度） ---- */
+let rvMode = "day"; /* "day" | "week" | "month" */
 let rvDay = dayKey(Date.now());
+let rvWeek = "";   /* 周一日期 YYYY-MM-DD */
+let rvMonth = "";  /* YYYY-MM */
 let rvAiBusy = false;
 let rvAiLastErr = "";
 let rvAiStatus = "";
@@ -6412,8 +6464,61 @@ function shiftDayKey(k, days) {
   d.setDate(d.getDate() + days);
   return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 }
-function rvShift(days) {
-  rvDay = shiftDayKey(rvDay, days);
+/* 返回某一天所在自然周（周一～周日）的周一 YYYY-MM-DD */
+function weekStartOf(k) {
+  const d = new Date(k + "T12:00:00");
+  const dow = (d.getDay() + 6) % 7; /* 周一=0 .. 周日=6 */
+  d.setDate(d.getDate() - dow);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+}
+function monthKeyOf(k) { return String(k || dayKey(Date.now())).slice(0, 7); }
+function shiftMonthKey(mk, delta) {
+  const [y, m] = mk.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1, 12, 0, 0);
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1);
+}
+function daysInWeek(monK) {
+  const arr = [];
+  for (let i = 0; i < 7; i++) arr.push(shiftDayKey(monK, i));
+  return arr;
+}
+function daysInMonth(mk) {
+  const [y, m] = mk.split("-").map(Number);
+  const total = new Date(y, m, 0).getDate();
+  const arr = [];
+  for (let i = 1; i <= total; i++) arr.push(mk + "-" + pad(i));
+  return arr;
+}
+rvWeek = weekStartOf(rvDay);
+rvMonth = monthKeyOf(rvDay);
+
+function currentReviewKey() {
+  if (rvMode === "week") return "W:" + rvWeek;
+  if (rvMode === "month") return "M:" + rvMonth;
+  return rvDay;
+}
+function fmtWeekLabel(monK) {
+  const sunK = shiftDayKey(monK, 6);
+  const curW = weekStartOf(dayKey(Date.now()));
+  const lastW = shiftDayKey(curW, -7);
+  const span = monK.slice(5).replace("-", "/") + "–" + sunK.slice(5).replace("-", "/");
+  if (monK === curW) return "本周 " + span;
+  if (monK === lastW) return "上周 " + span;
+  return span;
+}
+function fmtMonthLabel(mk) {
+  const [y, m] = mk.split("-").map(Number);
+  const curM = monthKeyOf(dayKey(Date.now()));
+  const lastM = shiftMonthKey(curM, -1);
+  const base = y + "年" + m + "月";
+  if (mk === curM) return "本月 " + base;
+  if (mk === lastM) return "上月 " + base;
+  return base;
+}
+function rvShift(delta) {
+  if (rvMode === "week") rvWeek = shiftDayKey(rvWeek, delta * 7);
+  else if (rvMode === "month") rvMonth = shiftMonthKey(rvMonth, delta);
+  else rvDay = shiftDayKey(rvDay, delta);
   rvAiLastErr = "";
   renderReview();
 }
@@ -6619,6 +6724,188 @@ function buildReviewPrompt(k, styleKey) {
   return { sys, user: lines.join("\n"), info };
 }
 
+/* ---- v25.22：周总结 / 月总结 本地聚合统计 + 专属 AI 提示词 ---- */
+const WD_SHORT = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+
+function analyzePeriodForReview(mode, anchor) {
+  const allDays = mode === "week" ? daysInWeek(anchor) : daysInMonth(anchor);
+  const todayK = dayKey(Date.now());
+  const elapsedDays = allDays.filter(d => d <= todayK);
+  const dayInfos = allDays.map(d => analyzeDayForReview(d));
+
+  let totalRecs = 0, totalTodos = 0, totalTodosDone = 0, totalSpans = 0, totalMemos = 0;
+  let warnCount = 0, goodCount = 0, activeDays = 0;
+  let sleepSum = 0, sleepDays = 0, napSum = 0, napDays = 0;
+  let lateDays = 0, latestLateMins = -1, latestLateStr = "", latestLateDay = "";
+  const suspicious = [];
+  const freqMap = new Map();
+  const undoneTodos = [];
+
+  dayInfos.forEach(di => {
+    const hasActivity = di.recs.length > 0 || di.tds.length > 0 || di.spans.length > 0 || di.memos.length > 0 || !!(di.hpDay && (di.hpDay.sleep || di.hpDay.nap));
+    if (hasActivity) activeDays++;
+    totalRecs += di.recs.length;
+    totalTodos += di.tds.length;
+    totalTodosDone += di.tdsDone;
+    totalSpans += di.spans.length;
+    totalMemos += di.memos.length;
+    warnCount += di.warns.length;
+    goodCount += di.goods.length;
+
+    if (di.hpDay && di.hpDay.sleep) { sleepSum += di.hpDay.sleep; sleepDays++; }
+    if (di.hpDay && di.hpDay.nap) { napSum += di.hpDay.nap; napDays++; }
+    if (di.lateNight.isLate) {
+      lateDays++;
+      const [hh, mm] = di.lateNight.time.split(":").map(Number);
+      const lm = hh * 60 + mm;
+      if (lm > latestLateMins) { latestLateMins = lm; latestLateStr = di.lateNight.time; latestLateDay = di.k; }
+    }
+    di.suspicious.forEach(s => suspicious.push(Object.assign({ day: di.k }, s)));
+    di.recs.forEach(r => {
+      const parts = String(r.wordText || "").split(/[，,、；;]+/).map(x => x.trim()).filter(Boolean);
+      parts.forEach(p => {
+        const key = p.slice(0, 12);
+        if (!key) return;
+        freqMap.set(key, (freqMap.get(key) || 0) + 1);
+      });
+    });
+    di.tds.forEach(t => {
+      if (todoStatusOf(t) !== "done") undoneTodos.push({ day: di.k, text: t.text, status: todoStatusOf(t) });
+    });
+  });
+
+  suspicious.sort((a, b) => b.mins - a.mins);
+  const topWords = [...freqMap.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, mode === "week" ? 10 : 15)
+    .map(([word, count]) => ({ word, count }));
+
+  /* 月视图按自然周分段汇总（周一到周日切块） */
+  const weekBuckets = [];
+  if (mode === "month") {
+    const byMon = new Map();
+    dayInfos.forEach(di => {
+      const mon = weekStartOf(di.k);
+      if (!byMon.has(mon)) byMon.set(mon, []);
+      byMon.get(mon).push(di);
+    });
+    let idx = 1;
+    byMon.forEach((arr) => {
+      const firstK = arr[0].k, lastK = arr[arr.length - 1].k;
+      let recs = 0, tds = 0, done = 0, lates = 0, slSum = 0, slN = 0, act = 0, wN = 0, gN = 0;
+      arr.forEach(di => {
+        if (di.recs.length || di.tds.length || (di.hpDay && di.hpDay.sleep)) act++;
+        recs += di.recs.length; tds += di.tds.length; done += di.tdsDone;
+        wN += di.warns.length; gN += di.goods.length;
+        if (di.lateNight.isLate) lates++;
+        if (di.hpDay && di.hpDay.sleep) { slSum += di.hpDay.sleep; slN++; }
+      });
+      weekBuckets.push({
+        label: "第" + idx + "周(" + firstK.slice(8) + "-" + lastK.slice(8) + "日)",
+        activeDays: act, totalDays: arr.length, recs, tds, done, lates,
+        avgSleep: slN ? Math.round(slSum / slN) : 0, warnCount: wN, goodCount: gN
+      });
+      idx++;
+    });
+  }
+
+  return {
+    mode, anchor, allDays, elapsedCount: elapsedDays.length, dayInfos,
+    activeDays, totalRecs, totalTodos, totalTodosDone, totalSpans, totalMemos,
+    warnCount, goodCount,
+    avgSleep: sleepDays ? Math.round(sleepSum / sleepDays) : 0, sleepDays,
+    avgNap: napDays ? Math.round(napSum / napDays) : 0, napDays,
+    lateDays, latestLateStr, latestLateDay,
+    suspicious, topWords, undoneTodos, weekBuckets
+  };
+}
+
+function buildPeriodReviewPrompt(mode, anchor, styleKey) {
+  const p = analyzePeriodForReview(mode, anchor);
+  const ai = normalizeAi(state.ai);
+  const isMonth = mode === "month";
+  const unit = isMonth ? "本月" : "本周";
+  const nextUnit = isMonth ? "下月" : "下周";
+  const label = isMonth ? fmtMonthLabel(anchor) : fmtWeekLabel(anchor);
+
+  const styleGuides = {
+    coach: "风格：理性教练。站在" + unit + "的全局视角看节奏和规律，客观清醒、重因果，不灌鸡汤。结构固定 4 段（小标题加粗）：\n1. **" + unit + "整体节奏与时间结构**：指出哪几天/哪几周状态好、哪段滑坡，主要时间流向哪里；\n2. **作息与拖延规律**：结合熬夜天数、日均睡眠/午睡与反复出现的琐事超时/摸鱼模式，剖析背后规律；\n3. **" + unit + "真实亮点**：引用具体正事、完成待办或坚持记录的事实；\n4. **" + nextUnit + " 1–2 个低阻力微调**：结合未完待办和用户近况，给最稳的起步动作。\n字数 " + (isMonth ? "360–480" : "300–420") + " 字。",
+    warm: "风格：温柔陪伴。先接纳" + unit + "的起伏与疲惫，绝不说教、不制造焦虑。肯定坚持记录本身和做到的具体小事，温和指出作息或反复拖延背后的耗电点，最后给" + nextUnit + " 1 个轻松无压力的小约定。字数 " + (isMonth ? "320–420" : "260–360") + " 字。",
+    roast: "风格：犀利毒舌损友。站在" + unit + "整段账本上直接揭穿反复出现的老毛病（如一周熬夜好几天、待办完成率惨淡、天天刷抖音/用琐事逃避正事），必须引用真实天数、最晚熬夜时间和具体高频词；毒舌但有幽默感、不人身攻击，结尾给" + nextUnit + " 1 条立刻能执行的实在招。字数 " + (isMonth ? "320–420" : "260–360") + " 字。",
+    brief: "风格：极简速览。只输出 4 行项目符号（`- ` 开头），每行不超过 42 字，无开场白无客套：\n- **" + unit + "主旋律**：...\n- **作息/黑洞**：...\n- **" + unit + "亮点**：...\n- **" + nextUnit + "只盯这一件**：..."
+  };
+
+  const sys = [
+    "你是用户的私人生活复盘助手，正在为用户撰写「" + (isMonth ? "月度" : "每周") + "复盘总结」。用户采用凌晨 4:00 日界（00:00–04:00 算前一天熬夜），且记录习惯是「做完记一条」。",
+    "硬性原则：",
+    "1. 只依据提供的真实统计与每日摘要说话，严禁编造不存在的数据、事件或天数。",
+    "2. 跳出单件小事，重点抓跨多天的重复模式（作息滑坡、高频时间黑洞、琐事拖延/伪记录倾向、正事推进节奏）。",
+    "3. 睡眠已同时区分夜间睡眠与午睡补觉，不要忽略午睡。",
+    styleGuides[styleKey] || styleGuides.coach
+  ].join("\n");
+
+  const lines = [];
+  lines.push("【复盘周期】" + label + "（" + p.allDays[0] + " 至 " + p.allDays[p.allDays.length - 1] + "）");
+  if (ai.profile && ai.profile.trim()) lines.push("【用户背景与关注点】" + ai.profile.trim());
+
+  const todoPct = p.totalTodos ? Math.round(p.totalTodosDone * 100 / p.totalTodos) : 0;
+  lines.push("【" + unit + "精准统计（代码已算好，请直接采用）】");
+  lines.push("- 活跃记录天数：" + p.activeDays + "/" + p.allDays.length + " 天；总记录 " + p.totalRecs + " 条；期间 " + p.totalSpans + " 段；备忘 " + p.totalMemos + " 条");
+  lines.push("- 待办完成：" + p.totalTodosDone + "/" + p.totalTodos + (p.totalTodos ? ("（完成率 " + todoPct + "%）") : ""));
+  lines.push("- 睡眠统计：" + (p.sleepDays ? ("记录了 " + p.sleepDays + " 天，夜间日均 " + fmtMinsShort(p.avgSleep)) : "未记录夜间睡眠") + (p.napDays ? ("；午睡 " + p.napDays + " 天（均 " + fmtMinsShort(p.avgNap) + "）") : ""));
+  lines.push("- 熬夜统计：" + (p.lateDays ? (p.lateDays + " 天熬夜过零点，最晚至 " + p.latestLateStr + "（" + p.latestLateDay + "）") : "0 天过零点熬夜"));
+  lines.push("- 标红/标绿参考：警示词命中 " + p.warnCount + " 条，积极词命中 " + p.goodCount + " 条");
+
+  if (p.topWords.length) {
+    lines.push("【" + unit + "高频活动 Top】" + p.topWords.map(x => x.word + "×" + x.count).join("、"));
+  }
+  if (p.suspicious.length) {
+    lines.push("【" + unit + "单件琐事耗时偏长（共 " + p.suspicious.length + " 处，列前 6）】");
+    p.suspicious.slice(0, 6).forEach(s => {
+      lines.push("- " + s.day.slice(5) + " " + s.time + "「" + s.text + "」耗时 " + s.mins + " 分钟（常规 ≤" + s.limit + " 分）");
+    });
+  }
+
+  if (isMonth && p.weekBuckets.length) {
+    lines.push("【按周节奏拆解】");
+    p.weekBuckets.forEach(wb => {
+      lines.push("- " + wb.label + "：活跃 " + wb.activeDays + "/" + wb.totalDays + " 天，" + wb.recs + " 条记录，待办 " + wb.done + "/" + wb.tds + "，熬夜 " + wb.lates + " 天" + (wb.avgSleep ? ("，均睡 " + fmtMinsShort(wb.avgSleep)) : "") + "，红/绿 " + wb.warnCount + "/" + wb.goodCount);
+    });
+  }
+
+  lines.push("【逐日摘要】");
+  const activeInfos = p.dayInfos.filter(di => di.recs.length || di.tds.length || di.spans.length || (di.hpDay && (di.hpDay.sleep || di.hpDay.nap)));
+  if (!activeInfos.length) {
+    lines.push("（该周期暂无记录）");
+  } else {
+    activeInfos.forEach(di => {
+      const wd = WD_SHORT[new Date(di.k + "T12:00:00").getDay()];
+      const sl = di.hpDay && di.hpDay.sleep ? fmtMinsShort(di.hpDay.sleep) : "";
+      const np = di.hpDay && di.hpDay.nap ? ("+午睡" + fmtMinsShort(di.hpDay.nap)) : "";
+      const late = di.lateNight.isLate ? ("熬夜至" + di.lateNight.time) : (di.lateNight.time ? (di.lateNight.time + "收尾") : "");
+      /* 周报给更丰富细节，月报压缩成单行高密摘要 */
+      const samples = di.recs
+        .map(r => r.wordText.slice(0, 14))
+        .filter((v, i, a) => a.indexOf(v) === i)
+        .slice(0, isMonth ? 5 : 10)
+        .join(" / ");
+      let row = "- " + di.k.slice(5) + "(" + wd + ")：" + di.recs.length + "条";
+      if (di.tds.length) row += "，待办" + di.tdsDone + "/" + di.tds.length;
+      if (sl || np) row += "，睡" + (sl || "—") + np;
+      if (late) row += "，" + late;
+      if (di.spans.length) row += "，期间" + di.spans.map(sp => sp.title).slice(0, 3).join("/");
+      if (samples) row += "｜" + samples;
+      lines.push(row);
+    });
+  }
+
+  if (p.undoneTodos.length) {
+    lines.push("【未完成待办（列前 10）】" + p.undoneTodos.slice(0, 10).map(t => t.day.slice(5) + " " + t.text).join("；"));
+  }
+
+  return { sys, user: lines.join("\n"), info: p };
+}
+
 function renderAiTextHtml(raw) {
   const lines = String(raw || "").replace(/\r\n/g, "\n").split("\n");
   const fmtInline = (s) => escHtml(s).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
@@ -6814,7 +7101,12 @@ async function callAiReview(k, styleKey) {
   if (rvAiBusy) return { ok: false, error: "正在生成中，请稍候" };
   const ai = normalizeAi(state.ai);
   const sk = AI_STYLES.some(x => x.key === styleKey) ? styleKey : ai.style;
-  const { sys, user } = buildReviewPrompt(k, sk);
+  const promptPack = k.startsWith("W:")
+    ? buildPeriodReviewPrompt("week", k.slice(2), sk)
+    : k.startsWith("M:")
+      ? buildPeriodReviewPrompt("month", k.slice(2), sk)
+      : buildReviewPrompt(k, sk);
+  const { sys, user } = promptPack;
 
   const ctl = new AbortController();
   rvAiAbortCtl = ctl;
@@ -7006,6 +7298,10 @@ function renderReviewAiBox(k) {
   const variant = rec && rec.variants && rec.variants[curStyle];
   const hasKey = !!getAiApiKey();
   const provName = (AI_PROVIDERS[ai.provider] && AI_PROVIDERS[ai.provider].name) || ai.provider;
+  const isWeek = k.startsWith("W:");
+  const isMonth = k.startsWith("M:");
+  const scopeName = isMonth ? "月总结" : (isWeek ? "周总结" : "日复盘");
+  const scopeThis = isMonth ? "这个月" : (isWeek ? "这一周" : "这一天");
 
   let stylesHtml = '<div class="rv-styles">';
   AI_STYLES.forEach(st => {
@@ -7022,10 +7318,10 @@ function renderReviewAiBox(k) {
   } else if (variant) {
     bodyHtml = '<div class="rv-ai-body">' + renderAiTextHtml(variant.text) + "</div>";
   } else if (!hasKey) {
-    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">还没有填 AI API Key。花 2 分钟申请一个免费的 <strong>Gemini Key</strong>（或 DeepSeek Key），就能每天醒来自动帮你复盘昨天、抓出熬夜与「洗袜子 50 分钟」这类疑似拖延/伪记录，还能切换 4 种风格对比。</div></div>';
+    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">还没有填 AI API Key。花 2 分钟申请一个免费的 <strong>Gemini Key</strong>（或 DeepSeek Key），就能生成日/周/月 AI 总结、抓出熬夜与拖延规律，还能切换 4 种风格对比。</div></div>';
   } else {
     const stObj = AI_STYLES.find(x => x.key === curStyle);
-    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">这一天还没有生成「<strong>' + escHtml(stObj.name) + '</strong>」风格的总结（' + escHtml(stObj.desc) + '）。点下方按钮即可生成并保存，点上方 4 个风格按钮可以随时切换对比。</div></div>';
+    bodyHtml = '<div class="rv-ai-body"><div class="rv-ai-empty">' + scopeThis + '还没有生成「<strong>' + escHtml(stObj.name) + '</strong>」风格的' + scopeName + '（' + escHtml(stObj.desc) + '）。点下方按钮即可生成并保存，点上方 4 个风格按钮可以随时切换对比。</div></div>';
   }
 
   const errHtml = rvAiLastErr ? ('<div class="rv-ai-err">' + escHtml(rvAiLastErr) + "</div>") : "";
@@ -7033,7 +7329,7 @@ function renderReviewAiBox(k) {
 
   box.innerHTML =
     '<div class="rv-ai-head">'
-    + '<span class="rv-ai-title">✦ AI 智能复盘</span>'
+    + '<span class="rv-ai-title">✦ AI ' + scopeName + '</span>'
     + '<span class="rv-ai-badge">4 风格可对比</span>'
     + '<button type="button" class="ghost-btn" id="btnRvAiCfgInline">⚙ 设置</button>'
     + '</div>'
@@ -7044,9 +7340,9 @@ function renderReviewAiBox(k) {
     + (hasKey
       ? (rvAiBusy
         ? '<button type="button" class="ghost-btn danger" id="btnRvAiStop">停止</button>'
-        : ('<button type="button" class="primary-btn" id="btnRvAiGen">' + (variant ? "换此风格重写" : "✨ 生成 AI 复盘") + "</button>"))
+        : ('<button type="button" class="primary-btn" id="btnRvAiGen">' + (variant ? "换此风格重写" : ("✨ 生成 AI " + scopeName)) + "</button>"))
       : '<button type="button" class="primary-btn" id="btnRvAiSetup">去填免费 API Key</button>')
-    + '<button type="button" class="ghost-btn" id="btnRvPreviewModal">弹窗预览</button>'
+    + (!isWeek && !isMonth ? '<button type="button" class="ghost-btn" id="btnRvPreviewModal">弹窗预览</button>' : '')
     + '<span class="rv-ai-meta">' + metaTxt + "</span>"
     + "</div>";
 
@@ -7073,12 +7369,133 @@ function renderReviewAiBox(k) {
   if (preBtn) preBtn.addEventListener("click", () => openReviewModal(k, false));
 }
 
+function renderPeriodBody(mode, anchor) {
+  const p = analyzePeriodForReview(mode, anchor);
+  const isMonth = mode === "month";
+  const unit = isMonth ? "本月" : "本周";
+  const cell = (kk, v, cls) => '<div class="rv-cell"><div class="k">' + kk + '</div><div class="v' + (cls ? " " + cls : "") + '">' + v + "</div></div>";
+
+  if (!p.activeDays) {
+    return '<div class="rv-insight">' + unit + '还没有任何记录。回到记录台，从今天开始记。</div>';
+  }
+  const todoPct = p.totalTodos ? ("（" + Math.round(p.totalTodosDone * 100 / p.totalTodos) + "%）") : "";
+  const sleepTxt = p.sleepDays
+    ? (fmtMinsShort(p.avgSleep) + (p.napDays ? (" · 午睡" + p.napDays + "天") : ""))
+    : (p.napDays ? ("午睡 " + p.napDays + " 天") : "—");
+  const lateVal = p.lateDays
+    ? (p.lateDays + " 天" + (p.latestLateStr ? ("（最晚 " + p.latestLateStr + "）") : ""))
+    : "0 天熬夜";
+  const lateCls = p.lateDays > 0 ? "warn" : "good";
+
+  let html = '<div class="rv-grid">'
+    + cell("记录 / 活跃", p.totalRecs + " 条 · " + p.activeDays + "/" + p.allDays.length + "天")
+    + cell("待办完成", p.totalTodosDone + "/" + p.totalTodos + todoPct)
+    + cell("日均睡眠", sleepTxt)
+    + cell("熬夜天数", lateVal, lateCls)
+    + "</div>";
+
+  if (p.suspicious.length) {
+    let f = '<div class="rv-flags"><div class="rv-flags-t">' + unit + '琐事耗时偏长（共 ' + p.suspicious.length + ' 处' + (p.suspicious.length > 4 ? '，列最长 4 处' : '') + '）</div>';
+    p.suspicious.slice(0, 4).forEach(it => {
+      f += '<div class="rv-flag-item"><span class="tm">' + it.day.slice(5) + ' ' + it.time + '</span>「' + escHtml(it.text) + '」耗时 <span class="dur">' + it.mins + ' 分钟</span>（常规 ≤' + it.limit + ' 分）</div>';
+    });
+    f += '</div>';
+    html += f;
+  }
+
+  let insight = unit + "活跃 " + p.activeDays + " 天、共记 " + p.totalRecs + " 条";
+  if (p.lateDays) insight += "，有 " + p.lateDays + " 天熬夜过零点（最晚 " + p.latestLateStr + "）";
+  else insight += "，作息稳住没熬过零点";
+  if (p.warnCount || p.goodCount) insight += "；标红 " + p.warnCount + " 条、标绿 " + p.goodCount + " 条";
+  insight += "。";
+  html += '<div class="rv-insight">' + insight + "</div>";
+
+  if (p.topWords.length) {
+    html += '<div class="rv-list-t">' + unit + '高频活动 Top</div><div class="rv-top-chips">';
+    p.topWords.slice(0, isMonth ? 8 : 6).forEach(tw => {
+      html += '<span class="rv-top-chip">' + escHtml(tw.word) + '<b>×' + tw.count + '</b></span>';
+    });
+    html += '</div>';
+  }
+
+  if (!isMonth) {
+    html += '<div class="rv-list-t">本周每日概览</div><div class="rv-period-list">';
+    p.dayInfos.forEach(di => {
+      const wd = WD_SHORT[new Date(di.k + "T12:00:00").getDay()];
+      const sl = di.hpDay && di.hpDay.sleep ? fmtMinsShort(di.hpDay.sleep) : "";
+      const np = di.hpDay && di.hpDay.nap ? ("+午" + fmtMinsShort(di.hpDay.nap)) : "";
+      const emptyDay = !di.recs.length && !di.tds.length && !sl && !np;
+      html += '<div class="rv-period-row">'
+        + '<span class="p-day">' + di.k.slice(5) + ' ' + wd + '</span>'
+        + (emptyDay
+          ? '<span class="p-stat" style="color:var(--text-3)">无记录</span>'
+          : ('<span class="p-stat">' + di.recs.length + '条' + (di.tds.length ? (' · 办' + di.tdsDone + '/' + di.tds.length) : '') + (sl || np ? (' · 睡' + (sl || '—') + np) : '') + '</span>'
+            + (di.lateNight.isLate
+              ? ('<span class="p-late">熬至 ' + di.lateNight.time + '</span>')
+              : (di.lateNight.time ? ('<span class="p-ok">' + di.lateNight.time + '收尾</span>') : ''))))
+        + '</div>';
+    });
+    html += '</div>';
+  } else if (p.weekBuckets.length) {
+    html += '<div class="rv-list-t">本月按周拆解</div><div class="rv-period-list">';
+    p.weekBuckets.forEach(wb => {
+      html += '<div class="rv-period-row">'
+        + '<span class="p-day">' + escHtml(wb.label) + '</span>'
+        + '<span class="p-stat">' + wb.activeDays + '/' + wb.totalDays + '天 · ' + wb.recs + '条'
+        + (wb.tds ? (' · 办' + wb.done + '/' + wb.tds) : '')
+        + (wb.avgSleep ? (' · 均睡' + fmtMinsShort(wb.avgSleep)) : '') + '</span>'
+        + (wb.lates ? ('<span class="p-late">熬夜' + wb.lates + '天</span>') : '<span class="p-ok">0熬夜</span>')
+        + '</div>';
+    });
+    html += '</div>';
+  }
+  return html;
+}
+
 function renderReview() {
-  const k = rvDay;
   const todayK = dayKey(Date.now());
+  const curW = weekStartOf(todayK);
+  const curM = monthKeyOf(todayK);
+
+  document.querySelectorAll("#rvModes .rv-mode-btn").forEach(b => {
+    const on = b.dataset.rvMode === rvMode;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", on ? "true" : "false");
+  });
+
+  const prevBtn = document.getElementById("rvPrev");
+  const nextBtn = document.getElementById("rvNext");
+  const backBtn = document.getElementById("rvToday");
+  const dateEl = document.getElementById("rvDate");
+
+  if (rvMode === "week") {
+    if (prevBtn) prevBtn.textContent = "← 上一周";
+    if (nextBtn) nextBtn.textContent = "下一周 →";
+    if (backBtn) { backBtn.textContent = "回到本周"; backBtn.hidden = (rvWeek === curW); }
+    if (dateEl) dateEl.textContent = fmtWeekLabel(rvWeek);
+    document.getElementById("rvBody").innerHTML = renderPeriodBody("week", rvWeek);
+    renderReviewAiBox("W:" + rvWeek);
+    renderSentSettings();
+    return;
+  }
+  if (rvMode === "month") {
+    if (prevBtn) prevBtn.textContent = "← 上一月";
+    if (nextBtn) nextBtn.textContent = "下一月 →";
+    if (backBtn) { backBtn.textContent = "回到本月"; backBtn.hidden = (rvMonth === curM); }
+    if (dateEl) dateEl.textContent = fmtMonthLabel(rvMonth);
+    document.getElementById("rvBody").innerHTML = renderPeriodBody("month", rvMonth);
+    renderReviewAiBox("M:" + rvMonth);
+    renderSentSettings();
+    return;
+  }
+
+  /* 日总结（默认） */
+  const k = rvDay;
+  if (prevBtn) prevBtn.textContent = "← 前一天";
+  if (nextBtn) nextBtn.textContent = "后一天 →";
+  if (backBtn) { backBtn.textContent = "回到今天"; backBtn.hidden = (k === todayK); }
   /* v25.8（4.4）：fmtDayLabel 已自带「今天 / 昨天」，不再重复拼（今天） */
-  document.getElementById("rvDate").textContent = fmtDayLabel(k);
-  document.getElementById("rvToday").hidden = (k === todayK);
+  if (dateEl) dateEl.textContent = fmtDayLabel(k);
 
   const info = analyzeDayForReview(k);
   const sleepMin = (info.hpDay && info.hpDay.sleep) || 0;
@@ -7269,6 +7686,7 @@ if (reviewModalEl) {
   reviewModalEl.addEventListener("click", (e) => { if (e.target === reviewModalEl) closeReviewModal(); });
   document.getElementById("btnRvModalClose").addEventListener("click", closeReviewModal);
   document.getElementById("btnRvModalToPage").addEventListener("click", () => {
+    rvMode = "day";
     rvDay = rvModalDay || shiftDayKey(dayKey(Date.now()), -1);
     closeReviewModal();
     location.hash = "#/review";
@@ -7348,7 +7766,7 @@ if (aiCfgModalEl) {
     setAiApiKey("");
     document.getElementById("aiCfgKey").value = "";
     toast("已清除本机 API Key");
-    renderReviewAiBox(rvDay);
+    renderReviewAiBox(currentReviewKey());
     renderMorningReviewBar();
   });
   document.getElementById("aiCfgForm").addEventListener("submit", (e) => {
@@ -7374,7 +7792,7 @@ if (aiCfgModalEl) {
     state.ui.reviewPromptOn = !!document.getElementById("aiCfgAutoOn").checked;
     saveState();
     closeAiCfgModal();
-    renderReviewAiBox(rvDay);
+    renderReviewAiBox(currentReviewKey());
     if (reviewModalEl && !reviewModalEl.hidden && rvModalDay) renderReviewModalContent(rvModalDay);
     renderMorningReviewBar();
     toast(keyVal ? "AI 设置已保存（Key 仅存本机）" : "AI 偏好已保存");
@@ -7425,9 +7843,25 @@ const bindWordForm = (formId, inputId, getArr) => {
 };
 bindWordForm("rvWarnForm", "rvWarnInput", () => state.sentWarn);
 bindWordForm("rvGoodForm", "rvGoodInput", () => state.sentGood);
+document.querySelectorAll("#rvModes .rv-mode-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const m = btn.dataset.rvMode;
+    if (!m || m === rvMode) return;
+    rvMode = m;
+    rvAiLastErr = "";
+    renderReview();
+  });
+});
 document.getElementById("rvPrev").addEventListener("click", () => rvShift(-1));
 document.getElementById("rvNext").addEventListener("click", () => rvShift(1));
-document.getElementById("rvToday").addEventListener("click", () => { rvDay = dayKey(Date.now()); renderReview(); });
+document.getElementById("rvToday").addEventListener("click", () => {
+  const tk = dayKey(Date.now());
+  if (rvMode === "week") rvWeek = weekStartOf(tk);
+  else if (rvMode === "month") rvMonth = monthKeyOf(tk);
+  else rvDay = tk;
+  rvAiLastErr = "";
+  renderReview();
+});
 
 /* ---- 食堂饭菜 ---- */
 let ctDay = dayKey(Date.now());
@@ -11731,7 +12165,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.21 · 2026-12-15");
+    add("版本", "v25.22 · 2026-12-16");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     const kb = Math.round(payloadBytes(toCloudPayload(state)) / 1024);
