@@ -4522,7 +4522,13 @@ function saveStateQuiet() {
   persistStateRaw(state, { silent: true });
 }
 
+/* v25.25：本地改动序号，防止异步云同步推送返回时用旧快照覆盖推送期间新建/修改/删除的记录 */
+var localRev = 0;
+
 function saveState(s) {
+  localRev++;
+  /* 同步开启且保存当前全局状态时，先把 dirty=true 一起落盘，避免 3 秒防抖前退出丢掉待推送标记 */
+  if (stateReady && !s && state.sync && state.sync.enabled) state.sync.dirty = true;
   persistStateRaw(s || state, { silent: false });
   /* 本地已安全落盘，再尝试推送云端（唯一一处侵入点）。
      loadState() 内部会调用本函数修正脏数据，此时 `state` 尚在 TDZ —— 注意
@@ -10085,72 +10091,71 @@ function renderHistory() {
           body.appendChild(mr);
         });
       }
-
-      /* 历史某一天里追加补记：直接给这一天记一条，时间默认该天最后一条之后 */
-      const addForm = document.createElement("form");
-      addForm.className = "his-add";
-      addForm.dataset.key = g.key;
-      addForm.autocomplete = "off";
-      const addTime = document.createElement("button");
-      addTime.type = "button";
-      addTime.className = "clock-btn his-clock";
-      const lastTs = g.items.reduce((m, x) => Math.max(m, itemTs(x)), 0);
-      let addAt = new Date(lastTs + 60000);
-      if (recDay({ ts: addAt.getTime() }) !== g.key) addAt = new Date(g.key + "T12:00:00");
-      addForm.dataset.day = g.key;
-      const refreshAddTime = () => {
-        addTime.textContent = fmtTime(addAt.getTime());
-        const hh = addAt.getHours();
-        addTime.title = (hh < DAY_START_HOUR)
-          ? "这条算在 " + g.key + "（凌晨 " + pad(hh) + " 点也归这一天），点一下可改"
-          : "这条记录的时间点，点一下可改";
-      };
-      refreshAddTime();
-      addTime.addEventListener("click", () => {
-        openBackModal(addAt.getTime(), {
-          day: addForm.dataset.day || g.key,
-          onSave: (ts, dv) => {
-            addAt = new Date(ts);
-            addForm.dataset.day = isDayStr(dv) ? dv : g.key;
-            refreshAddTime();
-          }
-        });
-      });
-      const addInput = document.createElement("input");
-      addInput.className = "pill-input";
-      addInput.type = "text";
-      addInput.maxLength = 100;
-      addInput.placeholder = "补记这一天…，点 + 保存";
-      const addBtn = document.createElement("button");
-      addBtn.type = "submit";
-      addBtn.className = "add-btn his-add-btn";
-      addBtn.setAttribute("aria-label", "保存到这一天");
-      addBtn.textContent = "+";
-      addForm.append(addTime, addInput, addBtn);
-      if (searching) addForm.hidden = true;
-      addForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const text = addInput.value.trim();
-        if (!text) return;
-        const ts = addAt.getTime();
-        if (ts > Date.now() + 5 * 60000) { toast("这条时间还没到，换个时间再记"); return; }
-        const rec = { id: uid(), ts, wordId: "", wordText: text, color: MORANDI[0].hex };
-        const chosenDay = addForm.dataset.day;
-        rec.day = isDayStr(chosenDay) ? chosenDay : g.key;
-        const spHere = state.spans.find(x => ts >= x.startTs && (!x.endTs || ts <= x.endTs));
-        if (spHere) rec.spanId = spHere.id;
-        state.records.push(rec);
-        saveState();
-        addInput.value = "";
-        addAt = new Date(Math.min(ts + 60000, Date.now()));
-        refreshAddTime();
-        openHistoryKey = g.key;
-        renderHistory();
-        if (rec.day === dayKey(Date.now())) renderTimeline();
-        toast("已补记到 " + dateLabelParts(g.key).full + " " + fmtTime(ts));
-      });
-      body.appendChild(addForm);
     };
+
+    /* 历史某一天里追加补记：恢复在折叠容器 .his-body 之外（与 v25.23 一致），不展开也能直接补记过去日期 */
+    const addForm = document.createElement("form");
+    addForm.className = "his-add";
+    addForm.dataset.key = g.key;
+    addForm.autocomplete = "off";
+    const addTime = document.createElement("button");
+    addTime.type = "button";
+    addTime.className = "clock-btn his-clock";
+    const lastTs = g.items.reduce((m, x) => Math.max(m, itemTs(x)), 0);
+    let addAt = new Date(lastTs + 60000);
+    if (recDay({ ts: addAt.getTime() }) !== g.key) addAt = new Date(g.key + "T12:00:00");
+    addForm.dataset.day = g.key;
+    const refreshAddTime = () => {
+      addTime.textContent = fmtTime(addAt.getTime());
+      const hh = addAt.getHours();
+      addTime.title = (hh < DAY_START_HOUR)
+        ? "这条算在 " + g.key + "（凌晨 " + pad(hh) + " 点也归这一天），点一下可改"
+        : "这条记录的时间点，点一下可改";
+    };
+    refreshAddTime();
+    addTime.addEventListener("click", () => {
+      openBackModal(addAt.getTime(), {
+        day: addForm.dataset.day || g.key,
+        onSave: (ts, dv) => {
+          addAt = new Date(ts);
+          addForm.dataset.day = isDayStr(dv) ? dv : g.key;
+          refreshAddTime();
+        }
+      });
+    });
+    const addInput = document.createElement("input");
+    addInput.className = "pill-input";
+    addInput.type = "text";
+    addInput.maxLength = 100;
+    addInput.placeholder = "补记这一天…，点 + 保存";
+    const addBtn = document.createElement("button");
+    addBtn.type = "submit";
+    addBtn.className = "add-btn his-add-btn";
+    addBtn.setAttribute("aria-label", "保存到这一天");
+    addBtn.textContent = "+";
+    addForm.append(addTime, addInput, addBtn);
+    if (searching) addForm.hidden = true;
+    addForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = addInput.value.trim();
+      if (!text) return;
+      const ts = addAt.getTime();
+      if (ts > Date.now() + 5 * 60000) { toast("这条时间还没到，换个时间再记"); return; }
+      const rec = { id: uid(), ts, wordId: "", wordText: text, color: MORANDI[0].hex };
+      const chosenDay = addForm.dataset.day;
+      rec.day = isDayStr(chosenDay) ? chosenDay : g.key;
+      const spHere = state.spans.find(x => ts >= x.startTs && (!x.endTs || ts <= x.endTs));
+      if (spHere) rec.spanId = spHere.id;
+      state.records.push(rec);
+      saveState();
+      addInput.value = "";
+      addAt = new Date(Math.min(ts + 60000, Date.now()));
+      refreshAddTime();
+      openHistoryKey = g.key;
+      renderHistory();
+      if (rec.day === dayKey(Date.now())) renderTimeline();
+      toast("已补记到 " + dateLabelParts(g.key).full + " " + fmtTime(ts));
+    });
 
     /* 展开/收起：点日期条时才按需渲染明细 */
     if (searching || openHistoryKey === g.key) {
@@ -10164,7 +10169,7 @@ function renderHistory() {
       /* 搜索态下每组是否展开由搜索结果决定，不记住点击，免得下次搜索全收起 */
       if (!searching) openHistoryKey = day.classList.contains("open") ? g.key : null;
     });
-    day.append(head, sum, body);
+    day.append(head, sum, body, addForm);
     listEl.appendChild(day);
   }
 }
@@ -11535,40 +11540,62 @@ async function pushToCloud(opts) {
   try {
     const latest = await gistGet(state.sync.token, state.sync.gistId);
     const remoteData = (latest && latest.data) || {};
-    const base = state.sync.base || stampMap(isEmptyBiz(remoteData) ? {} : remoteData);
-    const merged = mergeData(base, state, remoteData, false);
+    const baseBefore = state.sync.base || stampMap(isEmptyBiz(remoteData) ? {} : remoteData);
+    /* v25.25：推送方向必须传 pushSide=true（远端暂缺的本地条目不能被当成「别处删了」抹掉） */
+    const mergeRev = localRev;
+    const merged = mergeData(baseBefore, state, remoteData, true);
     const payload = { app: "daily-workbench", schema: 2, updatedAt: Date.now(), data: toCloudPayload(merged.data) };
+    const remoteHadChanges = JSON.stringify(toCloudPayload(state)) !== JSON.stringify(payload.data);
     await gistPut(state.sync.token, state.sync.gistId, payload);
 
-    const beforePushJson = JSON.stringify(toCloudPayload(state));
-    const afterPushJson = JSON.stringify(toCloudPayload(merged.data));
-    const hasRemoteChanges = beforePushJson !== afterPushJson;
-    if (hasRemoteChanges) {
-      const keepSync = Object.assign({}, state.sync);
-      const keepUi = state.ui;
-      const keepMealPhotos = state.mealPhotos || {};
-      Object.assign(state, normalizeState(merged.data));
-      state.ui = keepUi;
-      state.mealPhotos = keepMealPhotos;
-      state.sync = normalizeSync(keepSync);
-      refreshActiveViewLight();
+    /* v25.25 核心修复：上传 500KB+ 期间用户若新建/修改/删除了记录（localRev 已变），
+       绝不能用上传前的旧 merged.data 整表覆盖 state，否则刚记完的内容会当场从眼前和本机存储里消失！ */
+    const mutatedDuringPut = (localRev !== mergeRev);
+    let appliedRemoteChanges = false;
+    if (!mutatedDuringPut) {
+      if (remoteHadChanges) {
+        const keepSync = Object.assign({}, state.sync);
+        const keepUi = state.ui;
+        const keepMealPhotos = state.mealPhotos || {};
+        Object.assign(state, normalizeState(merged.data));
+        state.ui = keepUi;
+        state.mealPhotos = keepMealPhotos;
+        state.sync = normalizeSync(keepSync);
+        appliedRemoteChanges = true;
+        refreshActiveViewLight();
+      }
+      state.sync.dirty = false;
+    } else {
+      if (remoteHadChanges) {
+        const reMerged = mergeData(baseBefore, state, merged.data, true);
+        const keepSync = Object.assign({}, state.sync);
+        const keepUi = state.ui;
+        const keepMealPhotos = state.mealPhotos || {};
+        Object.assign(state, normalizeState(reMerged.data));
+        state.ui = keepUi;
+        state.mealPhotos = keepMealPhotos;
+        state.sync = normalizeSync(keepSync);
+        appliedRemoteChanges = true;
+        refreshActiveViewLight();
+      }
+      state.sync.dirty = true;
     }
     state.sync.base = stampMap(merged.data);
     state.sync.lastSyncAt = Date.now();
     state.sync.lastRemoteAt = payload.updatedAt;
-    state.sync.dirty = false;
     state.sync.lastError = "";
     saveStateQuiet();
     setCloudBadge();
     flashCloudBadge();
     renderCloudModal();
+    if (mutatedDuringPut) schedulePush();
     if (!opts.silent) {
-      const msg = hasRemoteChanges
+      const msg = appliedRemoteChanges
         ? ("同步成功：上传本机改动并合并远端 " + (merged.added ? "+" + merged.added + " " : "") + "条")
         : "同步成功 · 已上传到 GitHub Gist";
       toast(msg);
     }
-    return { ok: true, changed: true, added: merged.added, removed: merged.removed };
+    return { ok: true, changed: true, added: merged.added, removed: merged.removed, deferredLocal: mutatedDuringPut };
   } catch (e) {
     const msg = (e && e.message) ? e.message : "网络错误";
     state.sync.dirty = true;
@@ -12611,7 +12638,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
       body.appendChild(row);
     };
     const sync = state.sync || {};
-    add("版本", "v25.24 · 2026-12-25");
+    add("版本", "v25.25 · 2026-12-30");
     add("本机记录", (state.records || []).length + " 条", "ok");
     add("本机期间", (state.spans || []).length + " 个", "ok");
     let lsTotalChars = 0, lsBackupChars = 0;
